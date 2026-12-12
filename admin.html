@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>BH Collection admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #F6EEE3; --paper: #FFFBF6; --field: #FFF9F2; --ink: #2A1A12; --brown: #4A2C1D;
+    --muted: #7A6456; --terra: #B8572F; --terra-dark: #98431F; --terra-soft: #F1DCCB;
+    --line: #E7D7C4; --line-strong: #D9C3A8; --err: #9B2F1F; --ok: #3D6B2E;
+    --display: "Fraunces", Georgia, serif; --body: "Manrope", "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  ::selection { background: var(--terra-soft); color: var(--ink); }
+  html, body { margin: 0; }
+  body { font-family: var(--body); background: var(--cream); color: var(--ink); font-size: 15px; line-height: 1.5; min-height: 100vh; }
+  body.locked { overflow: hidden; }
+  button, input { font-family: inherit; }
+  .hidden { display: none !important; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; opacity: 0; pointer-events: none; }
+
+  /* Top bar */
+  .top { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: 1px solid var(--line); }
+  .top-in { max-width: 1180px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand img { height: 40px; width: auto; display: block; }
+  .tag { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--terra); background: var(--terra-soft); padding: 4px 10px; border-radius: 999px; }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 10px 20px; border-radius: 999px; border: 1.5px solid var(--terra); background: var(--terra); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; transition: background .15s; white-space: nowrap; }
+  .btn:hover { background: var(--terra-dark); border-color: var(--terra-dark); }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+  .btn.ghost:hover { background: var(--paper); border-color: var(--brown); }
+  .btn.danger { background: transparent; color: var(--err); border-color: #E8C5BC; }
+  .btn.danger:hover { background: #F7E4DE; border-color: var(--err); }
+  .btn.danger-solid { background: var(--err); border-color: var(--err); }
+  .btn.danger-solid:hover { background: #7E2517; border-color: #7E2517; }
+  .btn.block { width: 100%; }
+  .btn.small { min-height: 38px; padding: 8px 16px; font-size: 13px; }
+
+  /* Login */
+  .login-wrap { min-height: calc(100vh - 66px); display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+  .login-card { width: 100%; max-width: 380px; background: var(--paper); border: 1px solid var(--line); border-radius: 22px; padding: 30px 26px; box-shadow: 0 24px 50px -30px rgba(42,26,18,.35); text-align: center; }
+  .login-logo { height: 52px; width: auto; display: block; margin: 0 auto 18px; }
+  .login-card h1 { font-family: var(--display); font-weight: 500; font-size: 26px; margin: 0 0 6px; color: var(--brown); }
+  .login-card > p { margin: 0 0 6px; color: var(--muted); }
+  .login-card form { text-align: left; }
+  .login-card .btn { margin-top: 20px; }
+
+  /* Fields */
+  .fld { display: block; margin-top: 14px; }
+  .fld > span { display: block; font-size: 12px; font-weight: 700; color: var(--brown); letter-spacing: .3px; margin-bottom: 6px; }
+  .fld input { width: 100%; padding: 12px 14px; border: 1.5px solid var(--line-strong); border-radius: 14px; background: var(--field); font-size: 15px; color: var(--ink); transition: border-color .15s, box-shadow .15s; }
+  .fld input::placeholder { color: #B09A86; }
+  .fld input:focus { outline: none; border-color: var(--terra); background: #fff; box-shadow: 0 0 0 4px rgba(184,87,47,.15); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .sec { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--terra); margin: 22px 0 0; }
+  .hint { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+  .uprow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+  .uprow .hint { margin: 0; }
+  .msg-line { min-height: 20px; margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+  .msg-line.bad { color: var(--err); }
+
+  /* Main */
+  .tabs { display: flex; gap: 8px; margin: 0 0 18px; }
+  .tab { min-height: 42px; padding: 8px 18px; border-radius: 999px; border: 1.5px solid var(--line-strong); background: transparent; color: var(--brown); font: inherit; font-weight: 700; cursor: pointer; }
+  .tab.on { background: var(--terra); border-color: var(--terra); color: #fff; }
+  .stage-help { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+  .orders { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  .order { background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 6px; }
+  .order-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .order-top strong { font-family: var(--display); font-weight: 500; font-size: 20px; color: var(--brown); letter-spacing: 1px; }
+  .order-top span { color: var(--muted); font-size: 12px; }
+  .order-name { font-weight: 700; color: var(--ink); font-size: 15px; }
+  .order-items { color: var(--ink); font-size: 14px; line-height: 1.5; }
+  .order-addr, .order-msg { color: var(--muted); font-size: 14px; line-height: 1.45; }
+  .order-total { font-weight: 700; color: var(--brown); }
+  .stages { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .stage-btn { min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--line-strong); background: var(--field); color: var(--brown); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .stage-btn:hover { border-color: var(--terra); }
+  .stage-btn.on { background: var(--terra); border-color: var(--terra); color: #fff; }
+  .order-foot { display: flex; justify-content: flex-end; margin-top: 10px; }
+  .main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 80px; }
+  .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+  .head h1 { font-family: var(--display); font-weight: 500; font-size: 30px; margin: 0; color: var(--brown); }
+  .head .sum { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  .head .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .banner { border-radius: 16px; padding: 12px 16px; margin-bottom: 18px; font-size: 14px; font-weight: 600; background: #E8EFDC; color: var(--ok); }
+  .banner.bad { background: #F5DDD5; color: var(--err); }
+  .banner.info { background: #F5E9CF; color: var(--brown); }
+  .banner.preview { background: #F5E9CF; color: var(--brown); font-weight: 500; }
+  .banner.preview b { font-weight: 700; }
+
+  .empty { background: var(--paper); border: 1.5px dashed var(--line-strong); border-radius: 22px; padding: 44px 24px; text-align: center; color: var(--muted); }
+  .empty h2 { font-family: var(--display); font-weight: 500; color: var(--brown); font-size: 22px; margin: 0 0 8px; }
+  .empty p { margin: 0 auto; max-width: 460px; }
+
+  /* Product tiles: picture, name and price. Tap one to open its details. */
+  .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .tile { background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 0; text-align: left; cursor: pointer; overflow: hidden; display: flex; flex-direction: column; color: var(--ink); transition: transform .15s, box-shadow .15s, border-color .15s; }
+  .tile:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -22px rgba(42,26,18,.5); border-color: var(--line-strong); }
+  .tile:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(184,87,47,.25); }
+  .t-photo { position: relative; display: block; aspect-ratio: 1 / 1; background: var(--terra-soft); }
+  .t-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .nophoto { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 10px; text-align: center; font-size: 13px; color: var(--muted); }
+  .badges { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .badge { background: rgba(255,251,246,.95); color: var(--brown); font-size: 10px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; padding: 4px 8px; border-radius: 999px; }
+  .badge.sale { background: var(--terra); color: #fff; }
+  .badge.home { background: var(--ink); color: var(--paper); }
+  .t-name { display: block; padding: 12px 14px 0; font-family: var(--display); font-size: 18px; font-weight: 500; color: var(--brown); line-height: 1.2; }
+  .t-price { display: block; padding: 4px 14px 14px; font-size: 15px; color: var(--terra-dark); }
+  .t-price s { opacity: .6; margin-right: 6px; color: var(--muted); }
+
+  /* Product details (pop-up) */
+  .sheet { position: fixed; inset: 0; background: rgba(42,26,18,.45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  .sheet.open { display: flex; }
+  .sheet-box { background: var(--paper); border-radius: 22px; width: 100%; max-width: 640px; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 30px 60px -30px rgba(42,26,18,.6); }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 22px; border-bottom: 1px solid var(--line); }
+  .sheet-head h2 { font-family: var(--display); font-weight: 500; font-size: 24px; margin: 0; color: var(--brown); }
+  .x { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--paper); color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer; flex-shrink: 0; }
+  .x:hover { background: #fff; border-color: var(--brown); }
+  #sheetForm { padding: 4px 22px 14px; overflow: auto; }
+  .d-photo { position: relative; aspect-ratio: 16 / 10; border-radius: 16px; background: var(--terra-soft); overflow: hidden; margin-top: 16px; display: flex; align-items: center; justify-content: center; }
+  .d-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .toggles { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
+  .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--field); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .switch { appearance: none; -webkit-appearance: none; width: 44px; height: 24px; background: var(--line-strong); border-radius: 999px; position: relative; margin: 0; cursor: pointer; transition: background .2s; flex-shrink: 0; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .switch:checked { background: var(--terra); }
+  .switch:checked::after { transform: translateX(20px); }
+
+  /* Colour picker */
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; margin-top: 10px; }
+  .sw { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 2px; background: transparent; border: 1.5px solid transparent; border-radius: 14px; cursor: pointer; color: var(--ink); }
+  .sw:hover { background: var(--field); }
+  .sw-dot { display: block; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(42,26,18,.2); box-shadow: inset 0 0 0 1px rgba(255,255,255,.4); }
+  .sw-name { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .sw[aria-pressed="true"] { border-color: var(--line-strong); background: #fff; }
+  .sw[aria-pressed="true"] .sw-dot { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--terra); }
+  .sw[aria-pressed="true"] .sw-name { color: var(--ink); }
+  .soldlist { margin-top: 12px; display: grid; gap: 8px; }
+  .soldrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--field); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; font-weight: 600; cursor: pointer; }
+  .soldrow .nm { display: flex; align-items: center; gap: 10px; }
+  .soldrow .nm i { display: block; width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(42,26,18,.2); }
+  .soldrow .so { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+
+  .sheet-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 22px; border-top: 1px solid var(--line); background: var(--paper); flex-wrap: wrap; }
+  .sheet-foot .right { display: flex; gap: 10px; margin-left: auto; }
+  #sheetMsg { width: 100%; margin: 0; font-size: 14px; color: var(--err); font-weight: 600; }
+  #sheetMsg:empty { display: none; }
+
+  /* Our own confirm box (replaces the browser's pop-up) */
+  .ask { position: fixed; inset: 0; background: rgba(42,26,18,.5); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 70; }
+  .ask.open { display: flex; }
+  .ask-box { background: var(--paper); border-radius: 22px; padding: 24px; width: 100%; max-width: 380px; box-shadow: 0 30px 60px -30px rgba(42,26,18,.6); }
+  .ask-box h3 { font-family: var(--display); font-weight: 500; font-size: 22px; margin: 0 0 8px; color: var(--brown); }
+  .ask-box p { margin: 0; color: var(--muted); }
+  .ask-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; flex-wrap: wrap; }
+
+  @media (min-width: 700px) {
+    .tiles { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px; }
+    .toggles { grid-template-columns: repeat(4, 1fr); }
+    .toggle { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 10px; }
+  }
+  @media (max-width: 699px) {
+    .top-in { padding: 10px 14px; }
+    .main { padding: 18px 14px 60px; }
+    .head h1 { font-size: 26px; }
+    .brand img { height: 34px; }
+    .tag { display: none; }
+    .sheet { padding: 0; align-items: flex-end; }
+    .sheet-box { max-width: none; width: 100%; height: 100%; max-height: 100%; border-radius: 0; }
+    .row2 { grid-template-columns: 1fr; }
+    .sheet-foot .btn { flex: 1; }
+    .swatches { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+  }
+</style>
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAACYklEQVR4AexUe0hTURy2e3craJllOiWVimFFL0dWFNUiKGJJmLBY0s0e2mINNhoUJCFBSUiQ/qM9NHM9CKmMFYoU5iAyKkjpZQ+GTcv5+scH27i7ux753V303Dunm/63y8fvnPOd3/k++O69h2BG+mcVRMwsP1GDkAFHI5p2RD6fr7evX3zM4/G8brJ//PQZ8PuPw+v1Ym2uAWfbzxaMxN9BYdHV0wYz1oSWeqPFcuFSgcEM0Oae2Kbef+16GcMwaBfwvrXx5Zt7DDPBGDdYla5kWT8cGF/VO7enpaa0frADGmy1ZqP+ad2LausjoU2zizbkXqGoeQKDJrgBoqaC5CTFsaO64/SR57b6mMAzl5q/ODYhsOLHMA3g9JrV6d2uHpZlYSlZIzIYHBqSyWQkSUpKAxm+gdvtfvLMlrFxHQgFq7jB/24X+kxPnTFhsD543Nn1b8ceTQAH1HsP/mj/lX+SDiYNPG5AEDgDfRwHI1/HciEJlL7p3MVv39t5VmrA5ZIUiYkJS6tulmHIo3WpKcveNtUDml/ZWuyN1qry2IXy4pIbUso8hxvw9NSGDevXGg0FKCj0/wc7EZEBEk1WKPx+//DwCJpLIlKDti9f5fIFcXGLJNURGaYBx3Edf513ax7eqqzRaXOQUDDgBiRBEsQccbfD0eHs7MrYogaotu7O1tIVt6t1hw/p8/PE/QKDG2Rp9pUUXxa2hQm6dooKz98pLwVUVpTW1d5/19xgMZ2lKEpoE09wg/j4JehCFfcplStzsrM2Z6oAmZtUK5anTS4NIrgBsDNYowYhw4xGFDKiUQAAAP//mm9ZAQAAAAZJREFUAwCvlDLQMtP0tAAAAABJRU5ErkJggg==">
+<link rel="icon" type="image/png" sizes="192x192" href="admin-icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAOa0lEQVR4AeydB1gU1xaAAZeAdIWIJEbFaGwxAUssEBM7oMaIjUhi1xhLNDxjS8SnmKfhqRFRo+QzClEUY4kEgUfAWFGe2MVYnl2xUiwoTXwn334xuHtn2Zm9d+buzvE73zh77r2n/szuzs7O2pQV3UPBChArYGOF/7ACAhVAOAQKg2orK4QDKRCsAMIhWBocQDiQAcEKIByCpcEBhEMCA2pZgnCopdMS8kQ4JBRNLUsQDrV0WkKeCIeEoqllCcKhlk5LyBPhkFA0tSxBONTSaQl5UoVDgn9cwnEFEA6Om6N0aAiH0h3g2D/CwXFzlA4N4VC6Axz7Rzg4bo7SoSEcSneAY/8Ih9LN4dg/wsFxc5QODeFQugMc+0c4OG6O0qEhHEp3gGP/CAfHzVE6NIRD6Q5w7B/h4Lg5SofGLxxKVwb943dlkQHhCuCRQ7g2qh9BOFSPgHABEA7h2qh+BOFQPQLCBUA4hGuj+hGEw6IQoJsMwkG3nhZlDeGwqHbSTQbhoFtPi7KGcFhUO+kmg3DQradFWUM4LKqddJNBOOjW06KsqQQOi+qZbMkgHLKV2vwcIRzm17PLN86mZ/6ckBK9/0jynfxcdgnIAUdxcXHO6TMXL10pLy9nl0mVlgsLCxOTUrcnpRzMyj6UfVSaHD9x6tz5C9eu38jLy3/y5EmVTulOyL9/O/aXyLjtkZnHUs9eOpZxcMuqjeE7dseVlZXQdaS1xhaOioqKpctj/Dv3DB32afCgIV2DglPTMrSO5dxCGJ+M+Oz97n3C586fPXfB2In/GD1usjQZOmr8wNARvYMHdwns2/69AL9OgZOnzNyQsOXCxcusM3r6tHxz6vdXcs9WdvTM6tnhnN0ZWVsrK2nts4UjfuPmH2PXPz9gFBbenzErIuePM7SiN9JO2NSvT546beRkUdOKih7v2rP/20VL+4UM7RLQ99/fLcu9eUuUBeMnZ5/aeSvvGnH+oRMZN+9dJQ6ZomQLx+979usE9+zZsz17D+goWT/MPnKMtQuwn5efv37Dz736fjRlevix4ydBQ1cuv3jMqGwcjh+5ty9W1lDZZwtHbu5N/ShvMvvb0vel1RQ/KdbuyLCFp7D0nbuHjZ4AiDx8+Iiix+u3DLWfwZGD8dXn1tbWFKsj2ZSNDdu/AWJggEj/j4adOJlDHJWgrP9qEwOrvDzqGhiVNqRA1aQFasoqe3t7U5ZLXnv7zt0hI8dlHz4q2ULlhbU9Xqv8UGff093QqM5kIx+qAg4nJ0d4rWNkRahPC5s26/IVCq8WfZr4uzjVJIbXoE6zVz29iUOmKFUBBxTI2tpaywdstdK+bZsfViwRK0sXz4+YPXNq2MTRI4aABQeH6mDcsDx48HDC5GkFBYWGp1U56ujgMihookbzks5MT/c6AwLGWVvTbyV9izqh8/MQ+IBgYKuVlz3c27T2FSsd/Tv07tljcEj/8WNHfh+9MHNX6vrYVaOGf+LhTv6bBo8g12/kTvhiGuyYKF4edaeOiOrSrl+LN9q+/tqbvk38+3QZ+emgOXYvVc2oBNcqgkNCdYxZ0rxpkwmfjUpP2bZwwVx4/hJaAueI49ZtFBo1Xg9HDr+WQX27jgnt/UXvzsPfbtzB+LViZyIcYismOL9r5/c2rf+xgXd9oRnxCVvgGU1olEM9wiG+KcIrXvGqHbt6eb265DcOt27f2X8gS3g1dyMIB+WWODs5LY+KdHJ0JNpN++13op5PJcJBvy91Xn1l7OhhRLvynMgnupagRDgkFK3qJf2D+7i5uurPg4/lbpA+UtCfyYMG4WDSBXt7u6GfhBBNm9HBA+EgdpCCMiigG9FKdjads+lE43SVCAfdev5tzbPWyzVquP39+K+9i5ev/LXL+/8IB8MOtfJ9W986nE3XV/KpoQkHnxkqGBW8bdH3fv/BA30lnxqEg2FfiGfT6V4BxDB6K8YX+zANnX/jxFNhcAbdXJ5Z8MjBkDHbl2yJ1kvLSol63pQIB8OOCB0hiEcUhnFINY1wSK2cEeuIcGg0GqUuWzQi5BemIBwvlIPug/v3CW9MapJOftD1S8sawkGrkgQ7xPNdrq4ulafyvI9wsOpOaWkp8Wt2Li4IB6uam41d+IDt6dOn+uE28K6nr+RTg0cOVn3Z/msK0fQ7rVsS9RwqEQ4mTbl67XpaOvmir3bvtGLikoFRhIN+UeHZ5KvZ38CZUH3TjRo2cHZ21tfzqUE46Pflu+iVxJei4KlnYHfYmosgHJQ7tXffgXXxm4hGHRyqDwjuQxziU8ktHHyWy1BUFRUVa3/aEDZtltCkkAHBjo4OQqMc6hEOCk0pKnq8eWvi4CFjlkSvLCsrE7IYGtJfaIhPPcIhvS/HT5yK/Wnj52HT/ToFzluw6My58wZszfhysrvB79MaWKvUEHM44EW7juw/kDVy7CQ55V5eHryD0Akj+T/p/p2DxEqH9wPe8e/Wqn3nt9t0HDpq/OKlK3bvzdRa1rYQ9rU7lbcf9AwYNKBvZY1Z7LOFo6zsz3tLar/V/nybl19w+MgxOaW4uMTGxuZ5ANqd8vLyR4+KxMrjx0/gvDigBkagwbB9LvAQBB7CFgQoAYGdZk0bz509A3bMTtjC8fDRw+fFUrA0EAOIzAGAR5Aabm6hIQNkdk3LHVs4yssJHy7QCt0s7BQUFn41e16PXv2F3t/ynAVbOHjOXM7Ybt+5u3DJ8qEjx12/wfBu1FZWlHNiC4dGU41yvOZs7vjJnH4hwzYkbDGXJNjC4ezkrH1Rpmw5IAYQZWPQei8pKfl20dKoZau0DznfsoXD1lYD+UNjKot7zRqtWvrIKfb2dnD6snIMsK/RaJycHMWKi7Ozm5trzZo1XvZwr1ULNjXh7AWcF4c0jZc1cfHJqenGz1dqJls4ICt4xa4jfu3brl4ZJad4uLtXq1ZNJ4ygHl337UwWK3syknalJe5M/eW35K1pSZvTU7ZlpGzL3JWatTdtTUx02Oefde/aydnZCRI3LDPDI3JOy30PeMMh6Y8yh0PfpUVq7OzsfH3eGvJxSOS//rk3Y8eyJd8G9uhiOFPgw/AExUcRDiYt8O/Qbn5EeHxszCtetYUcXLl6PSk5TWiUBz3CwbALcG5084Y17/q1F/IRszpWaIgHvTrgUK7SDg4OiyMjWrzZjBjC1WtcHzwQDmLXaCptbW2XL4msX68u0WjiDvJ1yMTJMisRDjkK7uLiPPurL4mejh0/Va7oT98Ro9IqEQ5tHZhv4b1M86aN9d3AZ7wn6P0mi759UzQIhynVE7e2T+8g4oJsWX5ljOjasBLhMFwfmqPv+pPftvzvwiWabujZQjjo1bIqS161PevVraM/K7+gQF/JgwbhkLULbzRqqO8vP59LOPCeYPqtYqqBT+z07ecXmPojTvo2qWjwyEGljMYagU+k9acWFt6HT4n19YprEA5ZW0A8ckAEfD6zIBzQGvmkpLiE6AzOohL1yioRDlnrX0i6SxhEYMwlIDBNZkE4ZC048V2rm5urtbW1rHEY5wzhMK5OlGZdvET4yQQ3Xm8hh3CIbrvkBSUlJcSPUVxJv+kk2QvFhQgHxWJWYer4iZynpFvIve5dv4qVCg0jHPIV/tcdqURnrVv5EvWKKxEOmVpw89btpBTyFaPc3kIO4ZAJjlU/rCWeBvWuX1fozJhMkQm7QTiEa0NvZM++zO1J5MsBuX1OgewRDigCW8k+fDRs6iziYQMcD+z3IWz5FISDbV82bto6btJUoatEu3V5v1HDBmwjMME6RThMiMISl97IvTlh8rQFC6NKSwV/l2n82JE8p45wUO7OufMX4tZt/Hj42J4fhuzLPGjA+qQJnwp9X8HAKjmHVAQHPOtXlrv38g5lHzVR0nfu3pa446f1CVHLVo0Z/4Vfp8CBoSMWL/3+VM4fhrsITyjDhww2PEfxUbXAAVhYv/jvQNah0eMmmyhTpofPmRe5KGrFmrj4/x46UlT02JiONm7UMMIcbiGnCjgePSoCMIxpmwxz4DPYqMXzzeJn3lQBR3FxsQxdN8aFr0+L+NiY2p61jJms+BxVwFHxrELxQlevbj9r5pQ1McsM3JRB8SB1AmALhxfp7hREpU5YdB8qewxv+Lr39CmT0pK29Puwt15eXCvYwtGpo59O9vDc3/Fd8he/dGZSfNi6pQ9Fa0aacnFx7hnYbU1M9OYNa0MGBvN5IaDhXNjCMTik/4ihoRrNn7eNgzjgtdj8iFnNmzaBfTllceS8t1o0l8EjJNi183tTwyYmrFu9Jz3pmzlf+/q8JYNfRi7YwmFjY/P5+DH7du5Yv3bV1oS49OStAd2ruFMWizwhjLjVK3albZ8bPmNO+PSV0Yt+WLHEdFm9MkqbV0ripl1piVl702C7cMFc+JNo/Abhm20sUmNqky0c2tDhKb95syYNvOs9P4Ro9TJv3dzcPugV0KdXYLu2rdu09jVdWrX00eblVdsTjhl2dnYyZ8TanRxwsM4B7TOqAMLBqLCWYBbhsIQuMsqBVzgYpYtmxVQA4RBTLZXNRThU1nAx6SIcYqqlsrkIh8oaLiZdhENMtVQ2F+FQWcPFpItwiKkW53Nph4dw0K6oBdlDOCyombRTQThoV9SC7CEcFtRM2qkgHLQrakH2EA4LaibtVBAO2hW1IHuqgMOC+iVrKgiHrOU2L2cIh3n1S9ZoEQ5Zy21ezhAO8+qXrNEiHLKW27ycIRzm1S9Zo0U4ZC23GTmDUBEOKAIKuQIIB7kuqIUKIBxQBBRyBRAOcl1QCxVAOKAIKOQKIBzkuqAWKoBwQBFQyBVAOMh1EdaqaAThUFGzxaaKcIitmIrmIxwqarbYVBEOsRVT0XyEQ0XNFpsqwiG2Yiqaj3CoqNliU6UHh1jPOJ/7CiAc3LdIuQARDuVqz71nhIP7FikXIMKhXO2594xwcN8i5QL8PwAAAP//6TBzCQAAAAZJREFUAwC3O9iCVK66JwAAAABJRU5ErkJggg==">
+<link rel="manifest" href="admin.webmanifest">
+<meta name="theme-color" content="#F6EEE3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BH Admin">
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3MDAgMjAwIiB3aWR0aD0iNzAwIiBoZWlnaHQ9IjIwMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InQgZCIgeG1sbnM6YzJwYT0iaHR0cDovL2MycGEub3JnL21hbmlmZXN0Ij4KICA8dGl0bGUgaWQ9InQiPkJIIENvbGxlY3Rpb24gbG9nbzwvdGl0bGU+CiAgPGRlc2MgaWQ9ImQiPkEgQkggbW9ub2dyYW0gd2l0aCB0aGUgd29yZHMgQkggQ29sbGVjdGlvbiBhbmQgdGhlIGxpbmUgQmVhbmllcyBhbmQgYWNjZXNzb3JpZXM8L2Rlc2M+CiAgPHJlY3Qgd2lkdGg9IjcwMCIgaGVpZ2h0PSIyMDAiIGZpbGw9IiNGQkY1RUMiLz4KCiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMkIyQjJCIiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogICAgPCEtLSBIIC0tPgogICAgPHBhdGggZD0iTTYwIDUwIFYxNTAiLz4KICAgIDxwYXRoIGQ9Ik0xMjAgNTAgVjE1MCIvPgogICAgPHBhdGggZD0iTTYwIDEwMCBIMTIwIi8+CiAgICA8IS0tIEIsIHNoYXJpbmcgdGhlIEgncyByaWdodCBzdGVtIC0tPgogICAgPHBhdGggZD0iTTEyMCA1MCBIMTQ4IFExNzQgNTAgMTc0IDc1IFExNzQgMTAwIDE0OCAxMDAgSDEyMCIvPgogICAgPHBhdGggZD0iTTEyMCAxMDAgSDE1NCBRMTgyIDEwMCAxODIgMTI1IFExODIgMTUwIDE1NCAxNTAgSDEyMCIvPgogIDwvZz4KCiAgPCEtLSBBY2NlbnQgZG90IC0tPgogIDxjaXJjbGUgY3g9IjIxMCIgY3k9IjUwIiByPSI3IiBmaWxsPSIjN0Q4QjRGIi8+CgogIDwhLS0gV29yZG1hcmsgLS0+CiAgPHRleHQgeD0iMjM2IiB5PSIxMDgiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLCAnVGltZXMgTmV3IFJvbWFuJywgc2VyaWYiIGZvbnQtc2l6ZT0iMzYiIGxldHRlci1zcGFjaW5nPSI2IiBmaWxsPSIjMkIyQjJCIj5CSCBDT0xMRUNUSU9OPC90ZXh0PgogIDxsaW5lIHgxPSIyMzYiIHkxPSIxMjgiIHgyPSI2NTAiIHkyPSIxMjgiIHN0cm9rZT0iIzdEOEI0RiIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgPHRleHQgeD0iMjM2IiB5PSIxNTgiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjE2IiBsZXR0ZXItc3BhY2luZz0iMiIgZmlsbD0iIzZCNUU1NSI+QmVhbmllcyBhbmQgYWNjZXNzb3JpZXM8L3RleHQ+CjxtZXRhZGF0YT48YzJwYTptYW5pZmVzdD5BQUFXZ21wMWJXSUFBQUFlYW5WdFpHTXljR0VBRVFBUWdBQUFxZ0E0bTNFRFl6SndZUUFBQUJaY2FuVnRZZ0FBQUVkcWRXMWtZekp0WVFBUkFCQ0FBQUNxQURpYmNRTjFjbTQ2WXpKd1lUbzVObUZtWm1aa015MDJZVFZrTFRRM1l6SXRZalEyT1MxaVlUbG1OV1ZpTkRBMU9HUUFBQUFEbDJwMWJXSUFBQUFwYW5WdFpHTXlZWE1BRVFBUWdBQUFxZ0E0bTNFRFl6SndZUzVoYzNObGNuUnBiMjV6QUFBQUFMeHFkVzFpQUFBQVJHcDFiV1JqWW05eUFCRUFFSUFBQUtvQU9KdHhFMk15Y0dFdWFXNW5jbVZrYVdWdWRDNTJNd0FBQUFBWVl6SnphSmFPTnhGK2QwcVBzMWtRSHB5YlFSWUFBQUJ3WTJKdmNxTnBaR002Wm05eWJXRjBiV2x0WVdkbEwzTjJaeXQ0Yld4cWFXNXpkR0Z1WTJWSlJIZ3NlRzF3T21scFpEb3laVEF6WVRrME5pMDFNVE5sTFRRek5qTXRPV1kzWkMweE1EQTFZek0wWXpJeFpUZHNjbVZzWVhScGIyNXphR2x3YUhCaGNtVnVkRTltQUFBQjRtcDFiV0lBQUFCQmFuVnRaR05pYjNJQUVRQVFnQUFBcWdBNG0zRVRZekp3WVM1aFkzUnBiMjV6TG5ZeUFBQUFBQmhqTW5Ob1JPNTNuWnp5bkJoekdYbmVuQTBjL2dBQUFabGpZbTl5b21kaFkzUnBiMjV6Z3FKbVlXTjBhVzl1YTJNeWNHRXViM0JsYm1Wa2FuQmhjbUZ0WlhSbGNuT2hhMmx1WjNKbFpHbGxiblJ6Z2FKamRYSnNlQzF6Wld4bUkycDFiV0ptUFdNeWNHRXVZWE56WlhKMGFXOXVjeTlqTW5CaExtbHVaM0psWkdsbGJuUXVkak5rYUdGemFGZ2dEYzNURnpxdWJIQkkyYUo4ZjV6cGtoRVpWRWk2QzE4R1h1NTkzb2VGSDhDa1ptRmpkR2x2Ym5nZFkyOXRMbUZ1ZEdoeWIzQnBZeTVqYkdGMVpHVXVjSEp2ZG1sa1pXUnFjR0Z5WVcxbGRHVnljNkY0SDJOdmJTNWhiblJvY205d2FXTXViM0pwWjJsdUxXTnZibVpwWkdWdVkyVm5kVzVyYm05M2JtdGtaWE5qY21sd2RHbHZibmhtUTJ4aGRXUmxJSEJ5YjNacFpHVmtJSFJvYVhNZ1ptbHNaU0JoZENCMGFHVWdjbVZ4ZFdWemRDQnZaaUJoSUhWelpYSWdZVzVrSUcxaGVTQm9ZWFpsSUdOeVpXRjBaV1FnYjNJZ2JXOWthV1pwWldRZ2RHaGxJR1pwYkdVZ1kyOXVkR1Z1ZEhNdWJYTnZablIzWVhKbFFXZGxiblNoWkc1aGJXVm1RMnhoZFdSbGNtRnNiRUZqZEdsdmJuTkpibU5zZFdSbFpQVUFBQURJYW5WdFlnQUFBRUJxZFcxa1kySnZjZ0FSQUJDQUFBQ3FBRGliY1JOak1uQmhMbWhoYzJndVpHRjBZUUFBQUFBWVl6SnphQUpqT2tBRU85TXUyYll0eFdDVkZMVUFBQUNBWTJKdmNxVmpZV3huWm5Ob1lUSTFObU53WVdSTUFBQUFBQUFBQUFBQUFBQUFaR2hoYzJoWUlKTG5IQWRpR1ZkZEpVZTlGRFdQKzl4QWc2RDlna3FYSE5tcUhuQVJYd2plWkc1aGJXVnVhblZ0WW1ZZ2JXRnVhV1psYzNScVpYaGpiSFZ6YVc5dWM0R2laWE4wWVhKMEdRVE5abXhsYm1kMGFCa2VCQUFBQWo1cWRXMWlBQUFBSjJwMWJXUmpNbU5zQUJFQUVJQUFBS29BT0p0eEEyTXljR0V1WTJ4aGFXMHVkaklBQUFBQ0QyTmliM0tsWTJGc1oyWnphR0V5TlRacGMybG5ibUYwZFhKbGVFMXpaV3htSTJwMWJXSm1QUzlqTW5CaEwzVnlianBqTW5CaE9qazJZV1ptWm1RekxUWmhOV1F0TkRkak1pMWlORFk1TFdKaE9XWTFaV0kwTURVNFpDOWpNbkJoTG5OcFoyNWhkSFZ5WldwcGJuTjBZVzVqWlVsRWVDeDRiWEE2YVdsa09tUm1ZV1kzTWpsaExUSTVZV1l0TkdSbE9DMDVZV0kzTFRNeU5ERmxZakUxWWpjNU9ISmpjbVZoZEdWa1gyRnpjMlZ5ZEdsdmJuT0RvbU4xY214NExYTmxiR1lqYW5WdFltWTlZekp3WVM1aGMzTmxjblJwYjI1ekwyTXljR0V1YVc1bmNtVmthV1Z1ZEM1Mk0yUm9ZWE5vV0NBTnpkTVhPcTVzY0VqWm9ueC9uT21TRVJsVVNMb0xYd1plN24zZWg0VWZ3S0pqZFhKc2VDcHpaV3htSTJwMWJXSm1QV015Y0dFdVlYTnpaWEowYVc5dWN5OWpNbkJoTG1GamRHbHZibk11ZGpKa2FHRnphRmdnVkM1K0xOaG5VKzNUblcwM3BLZW5hcnhkUWJuT1RYdU9ma0dRL2xqRDN1ZWlZM1Z5YkhncGMyVnNaaU5xZFcxaVpqMWpNbkJoTG1GemMyVnlkR2x2Ym5Ndll6SndZUzVvWVhOb0xtUmhkR0ZrYUdGemFGZ2drZjhPQVpyMGxVYTJEeVJCbkJZZGU4QmRiRi9FZmdPblo3dEZsZlZPV085MFkyeGhhVzFmWjJWdVpYSmhkRzl5WDJsdVptK2paRzVoYldWdlFXNTBhSEp2Y0dsaklFWnBiR1Z6WjNabGNuTnBiMjVsTVM0d0xqQnJjM0JsWTFabGNuTnBiMjVsTWk0MExqQUFBQkE0YW5WdFlnQUFBQ2hxZFcxa1l6Smpjd0FSQUJDQUFBQ3FBRGliY1FOak1uQmhMbk5wWjI1aGRIVnlaUUFBQUJBSVkySnZjdEtFV1FJU29nRW1HQ0ZaQWdvd2dnSUdNSUlCamFBREFnRUNBaFJBNWFBSzdzSTUwTDY0Zy9vR1FnVTlaMVVUQURBS0JnZ3Foa2pPUFFRREF6QkpNUmN3RlFZRFZRUUtFdzVCYm5Sb2NtOXdhV01zSUZCQ1F6RXVNQ3dHQTFVRUF4TWxRVzUwYUhKdmNHbGpJRU52Ym5SbGJuUWdRM0psWkdWdWRHbGhiSE1nVW05dmRDQkRRVEFlRncweU5qQTRNRGN4T0RRek5UWmFGdzB5T0RBNE1EWXhPVFF6TlRaYU1FUXhGekFWQmdOVkJBb1REa0Z1ZEdoeWIzQnBZeXdnVUVKRE1Ta3dKd1lEVlFRREV5QkJiblJvY205d2FXTWdRMnhoZFdSbElFTnZiblJsYm5RZ1UybG5ibWx1WnpCWk1CTUdCeXFHU000OUFnRUdDQ3FHU000OUF3RUhBMElBQkpoNkNtdkxVQmdGRk5VMHZVS2xPVnRFNmRqZDE3TDVTdXdYMExlbUZpc0JNM2RrZC8zY3lqeEZBM1FvNVM0NmZYMC9paFkwVlo3bWZiOUtGNzAzdDVPaldEQldNQTRHQTFVZER3RUIvd1FFQXdJSGdEQVZCZ05WSFNVRURqQU1CZ29yQmdFRUFZUG9YZ0lCTUF3R0ExVWRFd0VCL3dRQ01BQXdId1lEVlIwakJCZ3dGb0FVemxIaUJJRk9aRnNqK09QRXo1bytuTUhYWE1Jd0NnWUlLb1pJemowRUF3TURad0F3WkFJd01YTWRGSjRCZXRMTFZZN09SdUU5bm9xYmJBWk9abi9hQXJYeVR3RkFaZktyUHp4RjJ2UG9KTmYxK1VDZGcxWEdBakJ3WDF6ZDlXR3FZa3FtTDVTRnF3MVF5U2pyMXpKZnBKTTkrMXJkRHdTUExNT1BPakt1aVhqb1UvcFVVZUc5UndtaFkzQmhaRmtObmdBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFQWllRR2JqaWZ6WE53MStqbFRlbVErSjJRSGFkMGRTVjl3VDY4MmR2UTJDdDkwdk03bnJoKzNrdlRpY1FQRGJ5ckpwQ2ZHelZyRTVXMncrL1c5QmdYdVNGKzQ9PC9jMnBhOm1hbmlmZXN0PjwvbWV0YWRhdGE+PC9zdmc+Cg==" alt="BH Collection">
+      <span class="tag">Admin</span>
+    </div>
+    <button type="button" class="btn ghost small hidden" id="logoutBtn">Log out</button>
+  </div>
+</header>
+
+<!-- Log in -->
+<section class="login-wrap" id="login">
+  <div class="login-card">
+    <img class="login-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3MDAgMjAwIiB3aWR0aD0iNzAwIiBoZWlnaHQ9IjIwMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InQgZCIgeG1sbnM6YzJwYT0iaHR0cDovL2MycGEub3JnL21hbmlmZXN0Ij4KICA8dGl0bGUgaWQ9InQiPkJIIENvbGxlY3Rpb24gbG9nbzwvdGl0bGU+CiAgPGRlc2MgaWQ9ImQiPkEgQkggbW9ub2dyYW0gd2l0aCB0aGUgd29yZHMgQkggQ29sbGVjdGlvbiBhbmQgdGhlIGxpbmUgQmVhbmllcyBhbmQgYWNjZXNzb3JpZXM8L2Rlc2M+CiAgPHJlY3Qgd2lkdGg9IjcwMCIgaGVpZ2h0PSIyMDAiIGZpbGw9IiNGQkY1RUMiLz4KCiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMkIyQjJCIiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogICAgPCEtLSBIIC0tPgogICAgPHBhdGggZD0iTTYwIDUwIFYxNTAiLz4KICAgIDxwYXRoIGQ9Ik0xMjAgNTAgVjE1MCIvPgogICAgPHBhdGggZD0iTTYwIDEwMCBIMTIwIi8+CiAgICA8IS0tIEIsIHNoYXJpbmcgdGhlIEgncyByaWdodCBzdGVtIC0tPgogICAgPHBhdGggZD0iTTEyMCA1MCBIMTQ4IFExNzQgNTAgMTc0IDc1IFExNzQgMTAwIDE0OCAxMDAgSDEyMCIvPgogICAgPHBhdGggZD0iTTEyMCAxMDAgSDE1NCBRMTgyIDEwMCAxODIgMTI1IFExODIgMTUwIDE1NCAxNTAgSDEyMCIvPgogIDwvZz4KCiAgPCEtLSBBY2NlbnQgZG90IC0tPgogIDxjaXJjbGUgY3g9IjIxMCIgY3k9IjUwIiByPSI3IiBmaWxsPSIjN0Q4QjRGIi8+CgogIDwhLS0gV29yZG1hcmsgLS0+CiAgPHRleHQgeD0iMjM2IiB5PSIxMDgiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLCAnVGltZXMgTmV3IFJvbWFuJywgc2VyaWYiIGZvbnQtc2l6ZT0iMzYiIGxldHRlci1zcGFjaW5nPSI2IiBmaWxsPSIjMkIyQjJCIj5CSCBDT0xMRUNUSU9OPC90ZXh0PgogIDxsaW5lIHgxPSIyMzYiIHkxPSIxMjgiIHgyPSI2NTAiIHkyPSIxMjgiIHN0cm9rZT0iIzdEOEI0RiIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgPHRleHQgeD0iMjM2IiB5PSIxNTgiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjE2IiBsZXR0ZXItc3BhY2luZz0iMiIgZmlsbD0iIzZCNUU1NSI+QmVhbmllcyBhbmQgYWNjZXNzb3JpZXM8L3RleHQ+CjxtZXRhZGF0YT48YzJwYTptYW5pZmVzdD5BQUFXZ21wMWJXSUFBQUFlYW5WdFpHTXljR0VBRVFBUWdBQUFxZ0E0bTNFRFl6SndZUUFBQUJaY2FuVnRZZ0FBQUVkcWRXMWtZekp0WVFBUkFCQ0FBQUNxQURpYmNRTjFjbTQ2WXpKd1lUbzVObUZtWm1aa015MDJZVFZrTFRRM1l6SXRZalEyT1MxaVlUbG1OV1ZpTkRBMU9HUUFBQUFEbDJwMWJXSUFBQUFwYW5WdFpHTXlZWE1BRVFBUWdBQUFxZ0E0bTNFRFl6SndZUzVoYzNObGNuUnBiMjV6QUFBQUFMeHFkVzFpQUFBQVJHcDFiV1JqWW05eUFCRUFFSUFBQUtvQU9KdHhFMk15Y0dFdWFXNW5jbVZrYVdWdWRDNTJNd0FBQUFBWVl6SnphSmFPTnhGK2QwcVBzMWtRSHB5YlFSWUFBQUJ3WTJKdmNxTnBaR002Wm05eWJXRjBiV2x0WVdkbEwzTjJaeXQ0Yld4cWFXNXpkR0Z1WTJWSlJIZ3NlRzF3T21scFpEb3laVEF6WVRrME5pMDFNVE5sTFRRek5qTXRPV1kzWkMweE1EQTFZek0wWXpJeFpUZHNjbVZzWVhScGIyNXphR2x3YUhCaGNtVnVkRTltQUFBQjRtcDFiV0lBQUFCQmFuVnRaR05pYjNJQUVRQVFnQUFBcWdBNG0zRVRZekp3WVM1aFkzUnBiMjV6TG5ZeUFBQUFBQmhqTW5Ob1JPNTNuWnp5bkJoekdYbmVuQTBjL2dBQUFabGpZbTl5b21kaFkzUnBiMjV6Z3FKbVlXTjBhVzl1YTJNeWNHRXViM0JsYm1Wa2FuQmhjbUZ0WlhSbGNuT2hhMmx1WjNKbFpHbGxiblJ6Z2FKamRYSnNlQzF6Wld4bUkycDFiV0ptUFdNeWNHRXVZWE56WlhKMGFXOXVjeTlqTW5CaExtbHVaM0psWkdsbGJuUXVkak5rYUdGemFGZ2dEYzNURnpxdWJIQkkyYUo4ZjV6cGtoRVpWRWk2QzE4R1h1NTkzb2VGSDhDa1ptRmpkR2x2Ym5nZFkyOXRMbUZ1ZEdoeWIzQnBZeTVqYkdGMVpHVXVjSEp2ZG1sa1pXUnFjR0Z5WVcxbGRHVnljNkY0SDJOdmJTNWhiblJvY205d2FXTXViM0pwWjJsdUxXTnZibVpwWkdWdVkyVm5kVzVyYm05M2JtdGtaWE5qY21sd2RHbHZibmhtUTJ4aGRXUmxJSEJ5YjNacFpHVmtJSFJvYVhNZ1ptbHNaU0JoZENCMGFHVWdjbVZ4ZFdWemRDQnZaaUJoSUhWelpYSWdZVzVrSUcxaGVTQm9ZWFpsSUdOeVpXRjBaV1FnYjNJZ2JXOWthV1pwWldRZ2RHaGxJR1pwYkdVZ1kyOXVkR1Z1ZEhNdWJYTnZablIzWVhKbFFXZGxiblNoWkc1aGJXVm1RMnhoZFdSbGNtRnNiRUZqZEdsdmJuTkpibU5zZFdSbFpQVUFBQURJYW5WdFlnQUFBRUJxZFcxa1kySnZjZ0FSQUJDQUFBQ3FBRGliY1JOak1uQmhMbWhoYzJndVpHRjBZUUFBQUFBWVl6SnphQUpqT2tBRU85TXUyYll0eFdDVkZMVUFBQUNBWTJKdmNxVmpZV3huWm5Ob1lUSTFObU53WVdSTUFBQUFBQUFBQUFBQUFBQUFaR2hoYzJoWUlKTG5IQWRpR1ZkZEpVZTlGRFdQKzl4QWc2RDlna3FYSE5tcUhuQVJYd2plWkc1aGJXVnVhblZ0WW1ZZ2JXRnVhV1psYzNScVpYaGpiSFZ6YVc5dWM0R2laWE4wWVhKMEdRVE5abXhsYm1kMGFCa2VCQUFBQWo1cWRXMWlBQUFBSjJwMWJXUmpNbU5zQUJFQUVJQUFBS29BT0p0eEEyTXljR0V1WTJ4aGFXMHVkaklBQUFBQ0QyTmliM0tsWTJGc1oyWnphR0V5TlRacGMybG5ibUYwZFhKbGVFMXpaV3htSTJwMWJXSm1QUzlqTW5CaEwzVnlianBqTW5CaE9qazJZV1ptWm1RekxUWmhOV1F0TkRkak1pMWlORFk1TFdKaE9XWTFaV0kwTURVNFpDOWpNbkJoTG5OcFoyNWhkSFZ5WldwcGJuTjBZVzVqWlVsRWVDeDRiWEE2YVdsa09tUm1ZV1kzTWpsaExUSTVZV1l0TkdSbE9DMDVZV0kzTFRNeU5ERmxZakUxWWpjNU9ISmpjbVZoZEdWa1gyRnpjMlZ5ZEdsdmJuT0RvbU4xY214NExYTmxiR1lqYW5WdFltWTlZekp3WVM1aGMzTmxjblJwYjI1ekwyTXljR0V1YVc1bmNtVmthV1Z1ZEM1Mk0yUm9ZWE5vV0NBTnpkTVhPcTVzY0VqWm9ueC9uT21TRVJsVVNMb0xYd1plN24zZWg0VWZ3S0pqZFhKc2VDcHpaV3htSTJwMWJXSm1QV015Y0dFdVlYTnpaWEowYVc5dWN5OWpNbkJoTG1GamRHbHZibk11ZGpKa2FHRnphRmdnVkM1K0xOaG5VKzNUblcwM3BLZW5hcnhkUWJuT1RYdU9ma0dRL2xqRDN1ZWlZM1Z5YkhncGMyVnNaaU5xZFcxaVpqMWpNbkJoTG1GemMyVnlkR2x2Ym5Ndll6SndZUzVvWVhOb0xtUmhkR0ZrYUdGemFGZ2drZjhPQVpyMGxVYTJEeVJCbkJZZGU4QmRiRi9FZmdPblo3dEZsZlZPV085MFkyeGhhVzFmWjJWdVpYSmhkRzl5WDJsdVptK2paRzVoYldWdlFXNTBhSEp2Y0dsaklFWnBiR1Z6WjNabGNuTnBiMjVsTVM0d0xqQnJjM0JsWTFabGNuTnBiMjVsTWk0MExqQUFBQkE0YW5WdFlnQUFBQ2hxZFcxa1l6Smpjd0FSQUJDQUFBQ3FBRGliY1FOak1uQmhMbk5wWjI1aGRIVnlaUUFBQUJBSVkySnZjdEtFV1FJU29nRW1HQ0ZaQWdvd2dnSUdNSUlCamFBREFnRUNBaFJBNWFBSzdzSTUwTDY0Zy9vR1FnVTlaMVVUQURBS0JnZ3Foa2pPUFFRREF6QkpNUmN3RlFZRFZRUUtFdzVCYm5Sb2NtOXdhV01zSUZCQ1F6RXVNQ3dHQTFVRUF4TWxRVzUwYUhKdmNHbGpJRU52Ym5SbGJuUWdRM0psWkdWdWRHbGhiSE1nVW05dmRDQkRRVEFlRncweU5qQTRNRGN4T0RRek5UWmFGdzB5T0RBNE1EWXhPVFF6TlRaYU1FUXhGekFWQmdOVkJBb1REa0Z1ZEdoeWIzQnBZeXdnVUVKRE1Ta3dKd1lEVlFRREV5QkJiblJvY205d2FXTWdRMnhoZFdSbElFTnZiblJsYm5RZ1UybG5ibWx1WnpCWk1CTUdCeXFHU000OUFnRUdDQ3FHU000OUF3RUhBMElBQkpoNkNtdkxVQmdGRk5VMHZVS2xPVnRFNmRqZDE3TDVTdXdYMExlbUZpc0JNM2RrZC8zY3lqeEZBM1FvNVM0NmZYMC9paFkwVlo3bWZiOUtGNzAzdDVPaldEQldNQTRHQTFVZER3RUIvd1FFQXdJSGdEQVZCZ05WSFNVRURqQU1CZ29yQmdFRUFZUG9YZ0lCTUF3R0ExVWRFd0VCL3dRQ01BQXdId1lEVlIwakJCZ3dGb0FVemxIaUJJRk9aRnNqK09QRXo1bytuTUhYWE1Jd0NnWUlLb1pJemowRUF3TURad0F3WkFJd01YTWRGSjRCZXRMTFZZN09SdUU5bm9xYmJBWk9abi9hQXJYeVR3RkFaZktyUHp4RjJ2UG9KTmYxK1VDZGcxWEdBakJ3WDF6ZDlXR3FZa3FtTDVTRnF3MVF5U2pyMXpKZnBKTTkrMXJkRHdTUExNT1BPakt1aVhqb1UvcFVVZUc5UndtaFkzQmhaRmtObmdBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFQWllRR2JqaWZ6WE53MStqbFRlbVErSjJRSGFkMGRTVjl3VDY4MmR2UTJDdDkwdk03bnJoKzNrdlRpY1FQRGJ5ckpwQ2ZHelZyRTVXMncrL1c5QmdYdVNGKzQ9PC9jMnBhOm1hbmlmZXN0PjwvbWV0YWRhdGE+PC9zdmc+Cg==" alt="BH Collection">
+    <h1>Admin log in</h1>
+    <p>Enter your password to manage the shop.</p>
+    <form id="loginForm" novalidate>
+      <label class="fld">
+        <span>Password</span>
+        <input type="password" id="pw" autocomplete="current-password" placeholder="Your password">
+      </label>
+      <button type="submit" class="btn block">Log in</button>
+      <p class="msg-line" id="loginMsg"></p>
+    </form>
+  </div>
+</section>
+
+<!-- Products and orders -->
+<main class="main hidden" id="app">
+  <div class="banner preview hidden" id="previewBanner">
+    <b>Preview mode.</b> Changes are kept on this device only and do not reach the shop yet. They go live once the Google Sheet is connected.
+  </div>
+  <nav class="tabs" aria-label="Admin sections">
+    <button type="button" class="tab on" id="tabProducts">Products</button>
+    <button type="button" class="tab" id="tabOrders">Orders</button>
+  </nav>
+  <div id="status" class="banner hidden" role="status"></div>
+
+  <div id="productsView">
+    <div class="head">
+      <div>
+        <h1>Products</h1>
+        <p class="sum" id="summary"></p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn ghost" id="reloadBtn">Reload</button>
+        <button type="button" class="btn" id="addBtn">+ Add product</button>
+      </div>
+    </div>
+    <div class="tiles" id="grid"></div>
+    <div class="empty hidden" id="empty">
+      <h2>No products yet</h2>
+      <p>Tap “+ Add product” to add your first one.</p>
+    </div>
+  </div>
+
+  <div id="ordersView" class="hidden">
+    <div class="head">
+      <div>
+        <h1>Orders</h1>
+        <p class="sum" id="ordersSummary"></p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn ghost" id="ordersReload">Reload</button>
+      </div>
+    </div>
+    <p class="stage-help">Pick a stage for each order. The customer sees that stage when they track the order with their code.</p>
+    <div class="orders" id="orders"></div>
+    <div class="empty hidden" id="ordersEmpty">
+      <h2>No orders yet</h2>
+      <p>Orders appear here as soon as a customer checks out.</p>
+    </div>
+  </div>
+</main>
+
+<!-- Product details -->
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet-box">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">Product</h2>
+      <button type="button" class="x" id="sheetClose" aria-label="Close">×</button>
+    </div>
+    <form id="sheetForm" novalidate></form>
+    <div class="sheet-foot">
+      <p id="sheetMsg"></p>
+      <button type="button" class="btn danger" id="deleteBtn">Delete</button>
+      <div class="right">
+        <button type="button" class="btn ghost" id="cancelBtn">Cancel</button>
+        <button type="button" class="btn" id="saveBtn">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Our own confirm box -->
+<div class="ask" id="ask" role="alertdialog" aria-modal="true" aria-labelledby="askTitle" aria-describedby="askText">
+  <div class="ask-box">
+    <h3 id="askTitle"></h3>
+    <p id="askText"></p>
+    <div class="ask-btns">
+      <button type="button" class="btn ghost" id="askNo">Cancel</button>
+      <button type="button" class="btn" id="askYes">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Paste the same Web app link you put in index.html once the Google Sheet is set up.
+  // While this is empty, the admin runs in preview mode on this device.
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyV4GxzuKU0lI1vjq7OFcxJsQNmkKU27AYUIiA172Dj0F5yn9ehzCEDDk_p6okeDdS5Jw/exec";
+
+  // Colours a product can come in. Keep these names the same as in index.html (COLOUR_HEX).
+  const PALETTE = [
+    ["Black", "#1E1A17"], ["White", "#F7F5F0"], ["Cream", "#F3E6D0"], ["Beige", "#D9C3A8"],
+    ["Grey", "#9A9590"], ["Navy", "#1F2F4D"], ["Blue", "#3A6EA5"], ["Sky", "#9CC3E0"],
+    ["Red", "#B3261E"], ["Wine", "#7A1F24"], ["Pink", "#E8A7B5"], ["Brown", "#6B4A37"],
+    ["Tan", "#B08760"], ["Green", "#3E6B45"], ["Olive", "#6B6B2E"], ["Mustard", "#D4A437"],
+    ["Orange", "#D9702B"], ["Purple", "#5E3B70"]
+  ];
+
+  const PREVIEW_KEY = "bhc-admin-preview-products";
+  const SEED = [
+    { id: "1", name: "Cat Beanies", category: "beanies", option_name: "Colour", options: "Black, Grey, Navy, Red, Cream", sold_out: "", price: 70, on_sale: "no", sale_price: "", featured: "yes", visible: "yes", photo_url: "" },
+    { id: "2", name: "Emoji Beanies", category: "beanies", option_name: "Colour", options: "Wine", sold_out: "", price: 50, on_sale: "no", sale_price: "", featured: "no", visible: "yes", photo_url: "" }
+  ];
+
+  const state = { password: "", list: [], current: null, photo: "", colours: [], soldOut: [], dirty: false };
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const splitList = s => String(s || "").split(",").map(x => x.trim()).filter(Boolean);
+  const hexOf = name => { const f = PALETTE.find(c => c[0] === name); return f ? f[1] : "#C9B8A6"; };
+  const orderOf = name => { const i = PALETTE.findIndex(c => c[0] === name); return i < 0 ? 999 : i; };
+  const sortColours = list => list.slice().sort((a, b) => orderOf(a) - orderOf(b));
+  let statusTimer = null;
+
+  // Messages across the top. Good news hides itself after a few seconds.
+  function status(msg, kind) {
+    const el = $("status");
+    clearTimeout(statusTimer);
+    el.textContent = msg || "";
+    el.className = "banner" + (kind === "bad" ? " bad" : kind === "info" ? " info" : "");
+    el.classList.toggle("hidden", !msg);
+    if (msg && kind !== "bad" && kind !== "info") statusTimer = setTimeout(() => el.classList.add("hidden"), 3500);
+  }
+  function sheetMsg(msg) { $("sheetMsg").textContent = msg || ""; }
+
+  // Turns a Google Drive share link into a picture link the shop can show.
+  function cleanPhotoLink(u) {
+    u = String(u || "").trim();
+    if (!u) return "";
+    const drive = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/) || (/drive\.google\.com/.test(u) && u.match(/[?&]id=([\w-]+)/));
+    if (drive) return "https://lh3.googleusercontent.com/d/" + drive[1];
+    return u;
+  }
+
+  // ----- Storage: the Google Sheet when connected, otherwise this device (preview) -----
+
+  function previewLoad() {
+    try {
+      const raw = localStorage.getItem(PREVIEW_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (err) { /* fall back to the starting products */ }
+    return JSON.parse(JSON.stringify(SEED));
+  }
+  function previewSave(list) { localStorage.setItem(PREVIEW_KEY, JSON.stringify(list)); }
+
+  function previewCall(body) {
+    switch (body.action) {
+      case "check":
+        return Promise.resolve({ ok: true });
+      case "list":
+        return Promise.resolve({ products: previewLoad() });
+      case "save": {
+        const list = previewLoad();
+        const p = Object.assign({}, body.product);
+        if (!p.id) p.id = "P" + Date.now();
+        if (p.featured === "yes") list.forEach(x => { if (String(x.id) !== String(p.id)) x.featured = "no"; });
+        const i = list.findIndex(x => String(x.id) === String(p.id));
+        if (i >= 0) list[i] = p; else list.unshift(p);
+        try { previewSave(list); }
+        catch (err) { return Promise.reject(new Error("This device could not save the product. Try again.")); }
+        return Promise.resolve({ ok: true, id: p.id });
+      }
+      case "orders":
+        return Promise.resolve({ orders: [] });
+      case "setStatus":
+        return Promise.resolve({ ok: true });
+      case "deleteOrder":
+        return Promise.resolve({ ok: true });
+      case "delete":
+        previewSave(previewLoad().filter(x => String(x.id) !== String(body.id)));
+        return Promise.resolve({ ok: true });
+      default:
+        return Promise.reject(new Error("Unknown action."));
+    }
+  }
+
+  // One entry point for every action
+  function call(body) {
+    if (!SCRIPT_URL) return previewCall(body);
+    return fetch(SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify(Object.assign({ kind: "admin", password: state.password }, body))
+    })
+      .then(r => r.json())
+      .then(d => { if (d.error) throw new Error(d.error); return d; });
+  }
+
+  // ----- Log in and out -----
+
+  function enterAdmin() {
+    $("login").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    $("logoutBtn").classList.remove("hidden");
+    $("previewBanner").classList.toggle("hidden", !!SCRIPT_URL);
+    loadList();
+  }
+  function leaveAdmin() {
+    closeDetails(true);
+    state.password = "";
+    state.list = [];
+    $("pw").value = "";
+    $("app").classList.add("hidden");
+    $("logoutBtn").classList.add("hidden");
+    $("login").classList.remove("hidden");
+    $("grid").innerHTML = "";
+    status("");
+  }
+  $("logoutBtn").addEventListener("click", leaveAdmin);
+
+  $("loginForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const typed = $("pw").value;
+    if (!SCRIPT_URL) {
+      // Until the Google Sheet is connected, any password opens the admin.
+      if (!typed.trim()) {
+        $("loginMsg").textContent = "Type your password.";
+        $("loginMsg").classList.add("bad");
+        return;
+      }
+      state.password = typed;
+      $("loginMsg").textContent = "";
+      enterAdmin();
+      return;
+    }
+    state.password = typed;
+    $("loginMsg").textContent = "Checking…";
+    $("loginMsg").classList.remove("bad");
+    call({ action: "check" })
+      .then(() => { $("loginMsg").textContent = ""; enterAdmin(); })
+      .catch(err => { $("loginMsg").textContent = err.message || "Wrong password."; $("loginMsg").classList.add("bad"); });
+  });
+
+  // ----- Product tiles -----
+
+  function loadList() {
+    return call({ action: "list" })
+      .then(d => { state.list = d.products || []; renderList(); })
+      .catch(err => status(err.message, "bad"));
+  }
+
+  function renderList() {
+    const list = state.list;
+    const home = list.find(p => p.featured === "yes");
+    $("summary").textContent = list.length
+      ? `${list.length} product${list.length === 1 ? "" : "s"} · Home page: ${home ? home.name : "not set"}`
+      : "";
+    $("empty").classList.toggle("hidden", list.length > 0);
+    $("grid").innerHTML = list.map(tileHtml).join("");
+  }
+
+  function tileHtml(p) {
+    const img = p.photo_url ? `<img src="${esc(p.photo_url)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span class="nophoto">No picture yet</span>`;
+    const onSale = p.on_sale === "yes" && Number(p.sale_price) > 0;
+    const price = onSale
+      ? `<s>R${esc(p.price)}</s><strong>R${esc(p.sale_price)}</strong>`
+      : `<strong>R${esc(p.price)}</strong>`;
+    const badges = [
+      onSale ? `<span class="badge sale">Sale</span>` : "",
+      p.featured === "yes" ? `<span class="badge home">Home</span>` : "",
+      p.visible === "no" ? `<span class="badge">Hidden</span>` : "",
+      p.available === "no" ? `<span class="badge">Sold out</span>` : ""
+    ].join("");
+    return `
+      <button type="button" class="tile" data-id="${esc(p.id)}">
+        <span class="t-photo">${img}<span class="badges">${badges}</span></span>
+        <span class="t-name">${esc(p.name)}</span>
+        <span class="t-price">${price}</span>
+      </button>`;
+  }
+
+  $("grid").addEventListener("click", e => {
+    const tile = e.target.closest(".tile");
+    if (!tile) return;
+    const p = state.list.find(x => String(x.id) === tile.dataset.id);
+    if (p) openDetails(p);
+  });
+
+  // ----- Orders: each order has a stage the customer sees when they track it -----
+
+  // The stages, in order. Keep these names the same as the stages in store-script.gs (ORDER_STAGES).
+  const ORDER_STAGES = ["Received", "Confirmed", "Sent", "Delivering", "Delivered"];
+  state.orders = [];
+
+  function showTab(which) {
+    const products = which === "products";
+    $("productsView").classList.toggle("hidden", !products);
+    $("ordersView").classList.toggle("hidden", products);
+    $("tabProducts").classList.toggle("on", products);
+    $("tabOrders").classList.toggle("on", !products);
+    if (!products) loadOrders();
+  }
+
+  function loadOrders() {
+    return call({ action: "orders" })
+      .then(d => { state.orders = d.orders || []; renderOrders(); })
+      .catch(err => status(err.message, "bad"));
+  }
+
+  function fmtDate(v) {
+    const d = new Date(v);
+    return isNaN(d) ? "" : d.toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" });
+  }
+
+  function renderOrders() {
+    const list = state.orders;
+    $("ordersSummary").textContent = list.length ? `${list.length} order${list.length === 1 ? "" : "s"}` : "";
+    $("ordersEmpty").classList.toggle("hidden", list.length > 0);
+    $("orders").innerHTML = list.map(orderHtml).join("");
+  }
+
+  function orderHtml(o) {
+    const items = (o.items || []).map(i => `${esc(i.name)} (${esc(i.option)}) × ${esc(i.qty)}`).join("<br>");
+    const stages = ORDER_STAGES.map(s => `<button type="button" class="stage-btn${s === o.status ? " on" : ""}" data-code="${esc(o.code)}" data-stage="${s}">${s}</button>`).join("");
+    return `<article class="order">
+      <div class="order-top"><strong>${esc(o.code)}</strong><span>${esc(fmtDate(o.date))}</span></div>
+      <div class="order-name">${esc(o.name)} · ${esc(o.phone)}</div>
+      <div class="order-items">${items || "-"}</div>
+      <div class="order-addr">${esc(o.address)}, ${esc(o.town)}, ${esc(o.province)} ${esc(o.postal)}</div>
+      ${o.message ? `<div class="order-msg">Message: ${esc(o.message)}</div>` : ""}
+      <div class="order-total">Total R${esc(o.total)}</div>
+      <div class="fld"><span>Stage</span><div class="stages">${stages}</div></div>
+      <div class="order-foot"><button type="button" class="btn danger small" data-delete="${esc(o.code)}">Delete order</button></div>
+    </article>`;
+  }
+
+  $("tabProducts").addEventListener("click", () => showTab("products"));
+  $("tabOrders").addEventListener("click", () => showTab("orders"));
+  $("ordersReload").addEventListener("click", () => loadOrders());
+
+  // Stage buttons save straight away. Delete removes the order after a confirm.
+  $("orders").addEventListener("click", e => {
+    const pick = e.target.closest(".stage-btn");
+    if (pick) {
+      if (!pick.classList.contains("on")) setStage(pick.dataset.code, pick.dataset.stage);
+      return;
+    }
+    const del = e.target.closest("[data-delete]");
+    if (del) deleteOrder(del.dataset.delete);
+  });
+
+  function setStage(code, stage) {
+    call({ action: "setStatus", code: code, status: stage })
+      .then(() => {
+        const o = state.orders.find(x => x.code === code);
+        if (o) o.status = stage;
+        renderOrders();
+        status("Stage for " + code + " is now " + stage + ".");
+      })
+      .catch(err => loadOrders().then(() => {
+        // The save may have gone through even though the reply was lost. Check before showing an error.
+        const fresh = state.orders.find(o => o.code === code);
+        if (fresh && fresh.status === stage) status("Stage for " + code + " is now " + stage + ".");
+        else status(err.message, "bad");
+      }));
+  }
+
+  function deleteOrder(code) {
+    const o = state.orders.find(x => x.code === code);
+    askUser("Delete order " + code + "?", (o ? o.name : "This order") + " will be removed from the list. This cannot be undone.", "Delete", true)
+      .then(ok => {
+        if (!ok) return;
+        return call({ action: "deleteOrder", code: code })
+          .then(() => {
+            state.orders = state.orders.filter(x => x.code !== code);
+            renderOrders();
+            status("Deleted order " + code + ".");
+          })
+          .catch(err => loadOrders().then(() => {
+            const still = state.orders.find(x => x.code === code);
+            if (!still) status("Deleted order " + code + ".");
+            else status(err.message, "bad");
+          }));
+      });
+  }
+
+
+  // Lets the admin be installed as an app (the browser menu offers it).
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./admin-sw.js").catch(() => {});
+
+  $("reloadBtn").addEventListener("click", () => {
+    const b = $("reloadBtn");
+    b.disabled = true;
+    b.textContent = "Reloading…";
+    loadList()
+      .then(() => status("Products reloaded."))
+      .finally(() => { b.disabled = false; b.textContent = "Reload"; });
+  });
+
+  $("addBtn").addEventListener("click", () => openDetails(null));
+
+  // ----- Our own confirm box -----
+
+  let askResolve = null;
+  function askOpen() { return $("ask").classList.contains("open"); }
+  function askUser(title, text, okText, danger) {
+    $("askTitle").textContent = title;
+    $("askText").textContent = text;
+    const yes = $("askYes");
+    yes.textContent = okText || "OK";
+    yes.classList.toggle("danger-solid", !!danger);
+    $("ask").classList.add("open");
+    setTimeout(() => $("askNo").focus(), 30);
+    return new Promise(resolve => { askResolve = resolve; });
+  }
+  function answerAsk(ok) {
+    $("ask").classList.remove("open");
+    const r = askResolve;
+    askResolve = null;
+    if (r) r(ok);
+  }
+  $("askYes").addEventListener("click", () => answerAsk(true));
+  $("askNo").addEventListener("click", () => answerAsk(false));
+  $("ask").addEventListener("click", e => { if (e.target === $("ask")) answerAsk(false); });
+
+  // Escape closes the confirm box first, then the details.
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    if (askOpen()) { answerAsk(false); return; }
+    if ($("sheet").classList.contains("open")) closeDetails();
+  });
+
+  // ----- Product details -----
+
+  function blankProduct() {
+    return { id: "", name: "", category: "beanies", option_name: "Colour", options: "", sold_out: "", price: "", on_sale: "no", sale_price: "", featured: "no", visible: "yes", photo_url: "" };
+  }
+
+  function openDetails(p) {
+    state.current = p ? Object.assign({}, p) : blankProduct();
+    state.photo = state.current.photo_url || "";
+    state.colours = sortColours(splitList(state.current.options));
+    state.soldOut = splitList(state.current.sold_out).filter(c => state.colours.includes(c));
+    state.dirty = false;
+    sheetMsg("");
+    $("sheetTitle").textContent = state.current.id ? (state.current.name || "Product") : "New product";
+    $("sheetForm").innerHTML = formHtml(state.current);
+    renderPhoto();
+    renderColours();
+    $("deleteBtn").classList.toggle("hidden", !state.current.id);
+    $("sheet").classList.add("open");
+    document.body.classList.add("locked");
+    const first = $("sheetForm").querySelector('[data-f="name"]');
+    if (!state.current.id && first) setTimeout(() => first.focus(), 50);
+  }
+
+  function doClose() {
+    $("sheet").classList.remove("open");
+    document.body.classList.remove("locked");
+    state.dirty = false;
+  }
+  function closeDetails(force) {
+    if (!force && state.dirty) {
+      askUser("Close without saving?", "Your changes will be lost.", "Discard", true)
+        .then(ok => { if (ok) doClose(); });
+      return;
+    }
+    doClose();
+  }
+
+  function renderPhoto() {
+    const box = $("photoBox");
+    if (!box) return;
+    box.innerHTML = "";
+    if (!state.photo) {
+      box.innerHTML = `<span class="nophoto">No picture yet. Paste a picture link below.</span>`;
+      return;
+    }
+    const img = document.createElement("img");
+    img.alt = "";
+    img.referrerPolicy = "no-referrer";
+    img.src = state.photo;
+    img.onerror = () => { box.innerHTML = `<span class="nophoto">This link does not show a picture.</span>`; };
+    box.appendChild(img);
+  }
+
+  function formHtml(p) {
+    return `
+      <div class="d-photo" id="photoBox"></div>
+      ${SCRIPT_URL ? `<div class="uprow"><label class="btn small">Upload a picture<input type="file" accept="image/*" class="sr-only" data-f="upload"></label><span class="hint">From your phone or computer. It is saved online for you.</span></div>` : ""}
+      <label class="fld"><span>Or paste a picture link</span><input type="text" id="photoLink" data-f="photo" value="${esc(p.photo_url)}" placeholder="https://…" autocomplete="off"></label>
+
+      <label class="fld"><span>Name</span><input type="text" data-f="name" value="${esc(p.name)}" placeholder="e.g. Cat Beanies"></label>
+      <label class="fld"><span>Section on the shop</span><input type="text" data-f="category" value="${esc(p.category)}" placeholder="beanies"></label>
+
+      <div class="sec">Colours</div>
+      <p class="hint">Tap each colour this product comes in. Tap again to remove it.</p>
+      <div class="swatches" id="swatchPick"></div>
+      <div class="sec">Sold out</div>
+      <p class="hint">Switch on a colour that has run out. Customers still see it, marked as sold out.</p>
+      <div class="soldlist" id="soldList"></div>
+
+      <div class="sec">Price</div>
+      <div class="row2">
+        <label class="fld"><span>Price (R)</span><input type="number" min="0" step="1" data-f="price" value="${esc(p.price)}" placeholder="0"></label>
+        <label class="fld"><span>Sale price (R)</span><input type="number" min="0" step="1" data-f="sale_price" value="${esc(p.sale_price)}" placeholder="Only if on sale"></label>
+      </div>
+
+      <div class="sec">Where it shows</div>
+      <div class="toggles">
+        <label class="toggle"><span>On sale</span><input type="checkbox" class="switch" data-f="on_sale" ${p.on_sale === "yes" ? "checked" : ""}></label>
+        <label class="toggle"><span>In shop</span><input type="checkbox" class="switch" data-f="visible" ${p.visible !== "no" ? "checked" : ""}></label>
+        <label class="toggle"><span>Home page</span><input type="checkbox" class="switch" data-f="featured" ${p.featured === "yes" ? "checked" : ""}></label>
+        <label class="toggle"><span>Available to buy</span><input type="checkbox" class="switch" data-f="available" ${p.available !== "no" ? "checked" : ""}></label>
+      </div>`;
+  }
+
+  function renderColours() {
+    $("swatchPick").innerHTML = PALETTE.map(([name, hex]) => {
+      const on = state.colours.includes(name);
+      return `<button type="button" class="sw" data-colour="${esc(name)}" aria-pressed="${on}">
+        <span class="sw-dot" style="background:${hex}"></span><span class="sw-name">${esc(name)}</span>
+      </button>`;
+    }).join("");
+    $("soldList").innerHTML = state.colours.length
+      ? state.colours.map(c => `
+        <label class="soldrow">
+          <span class="nm"><i style="background:${hexOf(c)}"></i>${esc(c)}</span>
+          <span class="so"><span>Sold out</span><input type="checkbox" class="switch" data-sold="${esc(c)}" ${state.soldOut.includes(c) ? "checked" : ""}></span>
+        </label>`).join("")
+      : `<p class="hint">No colours picked yet.</p>`;
+  }
+
+  // Picking colours and sold-out switches
+  $("sheetForm").addEventListener("click", e => {
+    const sw = e.target.closest(".sw");
+    if (!sw) return;
+    const name = sw.dataset.colour;
+    if (state.colours.includes(name)) {
+      state.colours = state.colours.filter(c => c !== name);
+      state.soldOut = state.soldOut.filter(c => c !== name);
+    } else {
+      state.colours = sortColours(state.colours.concat(name));
+    }
+    state.dirty = true;
+    renderColours();
+  });
+
+  // Any change marks the details as unsaved
+  $("sheetForm").addEventListener("input", e => {
+    state.dirty = true;
+    if (e.target.matches('[data-f="photo"]')) {
+      state.photo = cleanPhotoLink(e.target.value);
+      renderPhoto();
+    }
+  });
+  $("sheetForm").addEventListener("change", e => {
+    if (e.target.dataset.f === "upload") {
+      const file = e.target.files[0];
+      e.target.value = "";
+      if (file) uploadPicture(file);
+      return;
+    }
+    if (e.target.dataset.sold !== undefined) {
+      const c = e.target.dataset.sold;
+      state.soldOut = e.target.checked ? state.soldOut.concat(c) : state.soldOut.filter(x => x !== c);
+    }
+    state.dirty = true;
+  });
+  // Pressing Enter in a field must not reload the page
+  $("sheetForm").addEventListener("submit", e => e.preventDefault());
+
+  $("sheetClose").addEventListener("click", () => closeDetails());
+  $("cancelBtn").addEventListener("click", () => closeDetails());
+  $("sheet").addEventListener("click", e => { if (e.target === $("sheet")) closeDetails(); });
+
+  function readDetails() {
+    const get = f => $("sheetForm").querySelector(`[data-f="${f}"]`);
+    return {
+      id: state.current.id || "",
+      name: get("name").value.trim(),
+      category: get("category").value.trim().toLowerCase() || "beanies",
+      option_name: "Colour",
+      options: sortColours(state.colours).join(", "),
+      sold_out: sortColours(state.soldOut).join(", "),
+      price: Number(get("price").value),
+      on_sale: get("on_sale").checked ? "yes" : "no",
+      sale_price: get("sale_price").value ? Number(get("sale_price").value) : "",
+      featured: get("featured").checked ? "yes" : "no",
+      visible: get("visible").checked ? "yes" : "no",
+      available: get("available").checked ? "yes" : "no",
+      photo_url: cleanPhotoLink(get("photo").value)
+    };
+  }
+
+  function checkDetails(p) {
+    if (!p.name) return ["Enter the product name.", "name"];
+    if (!p.options) return ["Pick at least one colour.", "swatchPick"];
+    if (!(p.price > 0)) return ["Enter a price.", "price"];
+    if (p.on_sale === "yes" && !(p.sale_price > 0)) return ["Enter the sale price, or switch On sale off.", "sale_price"];
+    if (p.on_sale === "yes" && p.sale_price >= p.price) return ["The sale price should be lower than the price.", "sale_price"];
+    if (p.photo_url && !/^https?:\/\//i.test(p.photo_url)) return ["The picture link must start with https://", "photo"];
+    return null;
+  }
+
+  $("saveBtn").addEventListener("click", () => {
+    const p = readDetails();
+    const problem = checkDetails(p);
+    if (problem) {
+      sheetMsg(problem[0]);
+      const el = $(problem[1]) || $("sheetForm").querySelector(`[data-f="${problem[1]}"]`);
+      if (el && el.focus) el.focus();
+      return;
+    }
+    const btn = $("saveBtn");
+    btn.disabled = true;
+    btn.textContent = "Saving…";
+    sheetMsg("");
+    call({ action: "save", product: p })
+      .then(() => saveDone(p))
+      .catch(err => verifySave(p).then(ok => (ok ? saveDone(p) : sheetMsg(err.message))))
+      .finally(() => { btn.disabled = false; btn.textContent = "Save"; });
+  });
+
+  function saveDone(p) {
+    doClose();
+    status("Saved " + p.name + ".");
+    return loadList();
+  }
+
+  // Sometimes Google saves the product but the reply never reaches the phone.
+  // In that case read the list again and check the change really landed.
+  function verifySave(p) {
+    if (!p.id) return Promise.resolve(false);
+    return call({ action: "list" })
+      .then(d => {
+        state.list = d.products || [];
+        renderList();
+        const row = state.list.find(x => x.id === p.id);
+        return !!row && row.available === p.available && row.sold_out === p.sold_out && String(row.price) === String(p.price);
+      })
+      .catch(() => false);
+  }
+
+  $("deleteBtn").addEventListener("click", () => {
+    const p = state.current;
+    if (!p.id) return;
+    askUser("Delete " + (p.name || "this product") + "?", "It will be removed from the shop. This cannot be undone.", "Delete", true)
+      .then(ok => {
+        if (!ok) return;
+        return call({ action: "delete", id: p.id })
+          .then(() => {
+            doClose();
+            status("Deleted " + (p.name || "product") + ".");
+            return loadList();
+          })
+          .catch(err => sheetMsg(err.message));
+      });
+  });
+
+  // ----- Picture upload: resized to 900 px, saved to Google Drive by the script -----
+
+  function resizeToJpeg(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, 900 / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", 0.85).split(",")[1]);
+      };
+      img.onerror = () => reject(new Error("That picture could not be read. Try another one."));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  function uploadPicture(file) {
+    sheetMsg("Uploading picture…");
+    return resizeToJpeg(file)
+      .then(data => call({ action: "upload", name: "photo.jpg", type: "image/jpeg", data }))
+      .then(d => {
+        state.photo = d.url;
+        state.dirty = true;
+        $("photoLink").value = d.url;
+        renderPhoto();
+        sheetMsg("");
+      })
+      .catch(err => sheetMsg(err.message || "The picture could not be uploaded."));
+  }
+
+  // Buttons that submit forms run the form's submit handler directly,
+  // so they work even where the browser blocks normal form submission.
+  document.querySelectorAll("form").forEach(f => {
+    const btn = f.querySelector('button[type="submit"]');
+    if (!btn) return;
+    btn.type = "button";
+    btn.addEventListener("click", () => f.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true })));
+  });
+</script>
+</body>
+</html>
