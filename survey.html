@@ -423,6 +423,12 @@
     if (clean !== e.target.value) e.target.value = clean;
   });
 
+  // The same code the shop gave this browser when the terms were accepted (same website, same storage)
+  const VISITOR_KEY = "bhc-visitor-code-v1";
+  function visitorCode() {
+    try { return localStorage.getItem(VISITOR_KEY) || ""; } catch (err) { return ""; }
+  }
+
   function showError(id, msg) {
     const el = $("e-" + id);
     el.textContent = msg || "";
@@ -505,7 +511,7 @@
     btn.disabled = true;
     btn.textContent = "Submitting…";
     const sent = await sendToStore(
-      { kind: "survey", products, price, area, improve, name, phone, email },
+      { kind: "survey", products, price, area, improve, name, phone, email, visitor: visitorCode() },
       "Survey",
       ["Name: " + name, "Cell number: " + phone, "Email: " + (email || "-"),
        "Which products would they buy: " + products, "What they would usually pay for a product: " + (price || "-"),
