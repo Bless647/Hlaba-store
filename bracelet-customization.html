@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build your bracelet</title>
+<style>
+  :root{ --cream:#F6EEE3; --paper:#FFFBF6; --brown:#4A2C1D; --terra:#B8572F; --muted:#7A6456; --ink:#2A1A12; --border:#E7D7C4; --mustard:#F5E9CF; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--cream);color:var(--ink);font-family:Poppins,Helvetica,Arial,sans-serif;line-height:1.5;min-height:100vh}
+  .app{max-width:560px;margin:0 auto;padding:22px 16px 50px;display:flex;flex-direction:column;gap:16px}
+  .top{display:flex;justify-content:space-between;align-items:center}
+  .brand{font-family:Anton,Impact,sans-serif;text-transform:uppercase;color:var(--brown);font-size:22px;letter-spacing:1px}
+  .brand span{color:var(--terra)}
+  .stepLabel{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .progress{height:12px;border-radius:999px;background:var(--border);overflow:hidden}
+  .bar{height:100%;width:0;background:linear-gradient(90deg,var(--terra),#D9844F);border-radius:999px;transition:width .5s ease}
+  .screen{display:none;flex-direction:column;gap:16px}
+  .screen.active{display:flex}
+  .card{background:var(--paper);border:1px solid var(--border);border-radius:24px;padding:22px;box-shadow:0 12px 26px rgba(74,44,29,.08)}
+  h1{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;font-size:38px;line-height:1;color:var(--brown);margin:0}
+  h1 span{color:var(--terra)}
+  h2{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;font-size:26px;line-height:1.1;color:var(--brown);margin:0}
+  .sub{font-size:15px;color:var(--muted);margin:8px 0 0}
+  .sub-step{display:none;flex-direction:column;gap:14px}
+  .sub-step.active{display:flex}
+  .badge{width:44px;height:44px;flex:0 0 auto;border-radius:50%;background:var(--terra);color:var(--paper);display:flex;align-items:center;justify-content:center;font-family:Anton,Impact,sans-serif;font-size:22px}
+  .instr{display:flex;flex-direction:column;gap:16px}
+  .dots{display:flex;gap:8px;justify-content:center}
+  .dots i{width:10px;height:10px;border-radius:50%;background:var(--border);transition:background .3s}
+  .dots i.on{background:var(--terra)}
+  .stepHead{display:flex;align-items:center;gap:14px}
+  .figure{background:var(--cream);border:1px solid var(--border);border-radius:18px;padding:12px}
+  .picture{width:100%;max-width:340px;margin:0 auto;display:block}
+  .instr .sub{margin:0}
+  .hint{font-size:13px;color:var(--muted)}
+  .err{font-size:13px;color:var(--terra);min-height:1.2em}
+  input[type=text],input[type=number]{width:100%;font:inherit;font-size:24px;padding:14px 16px;border:2px solid var(--border);border-radius:18px;background:var(--cream);color:var(--ink);text-align:center}
+  input[type=text]{text-transform:uppercase;letter-spacing:4px}
+  input[type=number]{font-size:28px}
+  input:focus{outline:none;border-color:var(--terra)}
+  .tiles{display:flex;flex-wrap:wrap;gap:8px;min-height:50px;justify-content:center}
+  .tile{width:46px;height:46px;border-radius:50%;background:#fff;border:2px solid var(--terra);display:flex;align-items:center;justify-content:center;font-family:Anton,Impact,sans-serif;font-size:22px;color:var(--brown)}
+  .btns{display:flex;gap:10px}
+  .btn{flex:1;border:none;border-radius:999px;padding:16px;font:inherit;font-size:17px;font-weight:600;cursor:pointer;text-align:center;text-decoration:none}
+  .btn.go{background:var(--terra);color:var(--paper)}
+  .btn.ghost{background:transparent;color:var(--brown);border:2px solid var(--border)}
+  .btn[hidden]{display:none}
+  .btn[disabled]{opacity:.4;cursor:not-allowed}
+
+  /* drawing editor: canvas fills the box, toolbar on the left, piece drawer on the right */
+  .editor{position:relative;width:100%;height:520px;border-radius:22px;background:var(--mustard);overflow:hidden;display:flex}
+  .editor:fullscreen{width:100vw;height:100vh;border-radius:0}
+  .canvasBox{position:relative;flex:1;min-width:0}
+  .stage{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  .toolbar{position:absolute;left:8px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;z-index:2}
+  .tool{width:40px;height:40px;border-radius:12px;border:none;background:var(--paper);color:var(--brown);font:inherit;font-size:18px;font-weight:600;box-shadow:0 2px 6px rgba(74,44,29,.2);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .tool:disabled{opacity:.35}
+  .drawer{flex:0 0 0;width:25%;max-width:25%;overflow:hidden;background:var(--paper);border-left:1px solid var(--border);transition:flex-basis .25s ease}
+  .drawer.open{flex-basis:25%}
+  .drawerInner{height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px 6px;touch-action:none}
+  .drawer .title{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:center;padding:4px 0}
+  .pc{-webkit-user-drag:none;display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--cream);border:2px solid transparent;border-radius:16px;padding:8px 4px;cursor:grab;user-select:none;touch-action:none}
+  .pc.sel{border-color:var(--terra);background:#FFF1E4}
+  .pc img{width:44px;height:44px;display:block;pointer-events:none}
+  .pc span{font-size:10px;color:var(--brown);text-align:center;line-height:1.2;font-weight:600}
+  .pc small{font-size:10px;color:var(--muted)}
+  .pc input{width:100%;font-size:16px;padding:4px;text-align:center;border-radius:8px;letter-spacing:0}
+  .ghost-piece{position:fixed;width:56px;height:56px;pointer-events:none;z-index:50;opacity:.9;transform:translate(-50%,-50%)}
+  .hintBar{position:absolute;left:10px;bottom:10px;right:10px;font-size:12px;color:var(--brown);background:rgba(255,251,246,.9);border-radius:12px;padding:6px 10px;z-index:2}
+  .editor:fullscreen .hintBar{right:10px}
+  /* full screen: fills the whole screen; on a portrait phone the editor is turned on its side so it reads as landscape */
+  .editor.fsOn{position:fixed;inset:0;width:100vw;height:100vh;border-radius:0;z-index:999}
+  .turn{position:relative;flex:1;display:flex;min-width:0;min-height:0}
+  .editor.fsOn.rot .turn{position:absolute;top:0;left:0;width:100vh;height:100vw;flex:none;transform-origin:0 0;transform:translate(0,100vh) rotate(-90deg);flex-direction:column}
+  .editor.fsOn.rot .canvasBox{flex:1 1 auto;min-height:0;width:100%}
+  .editor.fsOn.rot .drawer{width:100%;max-width:100%;border-left:none;border-top:1px solid var(--border)}
+  .editor.fsOn.rot .toolbar{top:8px;left:50%;transform:translateX(-50%);flex-direction:row}
+  /* turned: the piece cards run along the screen's height instead of down the page */
+  .editor.fsOn.rot .drawerInner{flex-direction:row;align-items:stretch;gap:8px;padding:6px 8px;overflow-x:auto;overflow-y:hidden}
+  .editor.fsOn.rot .drawer .title{flex:0 0 auto;align-self:center;padding:0 6px}
+  .editor.fsOn.rot .pc{flex:0 0 96px;width:96px;justify-content:center}
+  .editor.fsOn.rot .pc{gap:2px;padding:4px 2px;flex-direction:row;flex-wrap:wrap;align-content:center;justify-content:center}
+  .editor.fsOn.rot .pc img{width:34px;height:34px}
+  .editor.fsOn.rot .pc input{width:44px;font-size:13px;padding:2px;flex:0 0 auto}
+
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat{background:var(--mustard);border-radius:16px;padding:12px 14px}
+  .stat b{display:block;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .stat span{font-family:Anton,Impact,sans-serif;font-size:26px;color:var(--brown)}
+  .price{display:flex;justify-content:space-between;align-items:center;background:var(--brown);color:var(--paper);border-radius:22px;padding:16px 20px}
+  .price small{display:block;font-size:13px;color:#E7D7C4}
+  .price strong{font-family:Anton,Impact,sans-serif;font-size:36px;font-weight:400}
+  .ready{font-family:Anton,Impact,sans-serif;font-size:34px;text-transform:uppercase;color:var(--terra);text-align:center}
+  .wa{display:block;text-align:center;text-decoration:none;background:var(--terra);color:var(--paper);border-radius:999px;padding:17px;font-size:17px;font-weight:600}
+  .wa[aria-disabled="true"]{opacity:.5;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="top">
+    <div class="brand">Hlaba<span>-Store</span></div>
+    <div class="stepLabel" id="stepLabel">Step 1 of 3</div>
+  </div>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+
+  <!-- SCREEN 1: MEASURE -->
+  <section class="screen active" data-screen="0">
+    <div class="card">
+      <h1>Measure <span>your wrist</span></h1>
+      <p class="sub">You need a strip of paper, a pen and a ruler. It takes one minute.</p>
+    </div>
+    <div class="card instr">
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+
+      <div class="sub-step active" data-sub="0">
+        <div class="stepHead"><div class="badge">1</div><h2>Draw a ruler</h2></div>
+        <div class="figure">
+          <svg class="picture" viewBox="0 0 320 120" aria-hidden="true">
+            <rect x="10" y="44" width="300" height="34" rx="6" fill="#FFFBF6" stroke="#B8572F" stroke-width="2"/>
+            <g stroke="#4A2C1D" stroke-width="2">
+              <line x1="10" y1="44" x2="10" y2="58"/><line x1="40" y1="44" x2="40" y2="58"/><line x1="70" y1="44" x2="70" y2="58"/><line x1="100" y1="44" x2="100" y2="58"/><line x1="130" y1="44" x2="130" y2="58"/><line x1="160" y1="44" x2="160" y2="58"/><line x1="190" y1="44" x2="190" y2="58"/><line x1="220" y1="44" x2="220" y2="58"/><line x1="250" y1="44" x2="250" y2="58"/><line x1="280" y1="44" x2="280" y2="58"/><line x1="310" y1="44" x2="310" y2="58"/>
+            </g>
+            <g font-family="Poppins,Arial" font-size="11" fill="#4A2C1D" text-anchor="middle">
+              <text x="10" y="38">0</text><text x="40" y="38">1</text><text x="70" y="38">2</text><text x="100" y="38">3</text><text x="130" y="38">4</text><text x="160" y="38">5</text><text x="190" y="38">6</text><text x="220" y="38">7</text><text x="250" y="38">8</text><text x="280" y="38">9</text><text x="310" y="38">10</text>
+            </g>
+            <text x="160" y="106" text-anchor="middle" font-size="13" fill="#4A2C1D" font-family="Poppins,Arial">One line for every centimetre</text>
+          </svg>
+        </div>
+        <p class="sub">Take a strip of paper. Draw a straight line across it for each centimetre, like a ruler.</p>
+      </div>
+
+      <div class="sub-step" data-sub="1">
+        <div class="stepHead"><div class="badge">2</div><h2>Tie it around your wrist</h2></div>
+        <div class="figure">
+          <svg class="picture" viewBox="0 0 320 180" aria-hidden="true">
+            <ellipse cx="160" cy="90" rx="126" ry="74" fill="#FFFBF6" stroke="#4A2C1D" stroke-width="2"/>
+            <ellipse cx="160" cy="90" rx="110" ry="60" fill="#F3D6BF" stroke="#4A2C1D" stroke-width="2"/>
+            <g stroke="#B8572F" stroke-width="2">
+              <line x1="160" y1="16" x2="160" y2="30"/><line x1="140" y1="17" x2="140" y2="31"/><line x1="180" y1="17" x2="180" y2="31"/><line x1="120" y1="20" x2="120" y2="34"/><line x1="200" y1="20" x2="200" y2="34"/>
+            </g>
+            <text x="160" y="172" text-anchor="middle" font-size="13" fill="#4A2C1D" font-family="Poppins,Arial">The paper goes around once, where the bracelet will sit</text>
+          </svg>
+        </div>
+        <p class="sub">Wrap the paper around your wrist once, where you want the bracelet to sit.</p>
+      </div>
+
+      <div class="sub-step" data-sub="2">
+        <div class="stepHead"><div class="badge">3</div><h2>Snug, not squeezed</h2></div>
+        <div class="figure">
+          <svg class="picture" viewBox="0 0 320 150" aria-hidden="true">
+            <text x="160" y="22" text-anchor="middle" font-size="18" fill="#B8572F" font-family="Poppins,Arial">✓</text>
+            <g transform="translate(60,64)"><circle r="36" fill="#F3D6BF" stroke="#4A2C1D" stroke-width="2"/><circle r="34" fill="none" stroke="#4A2C1D" stroke-width="7"/><circle r="34" fill="none" stroke="#FFFBF6" stroke-width="3"/></g>
+            <g transform="translate(160,64)"><circle r="36" fill="#F3D6BF" stroke="#4A2C1D" stroke-width="2"/><circle r="38" fill="none" stroke="#4A2C1D" stroke-width="7"/><circle r="38" fill="none" stroke="#FFFBF6" stroke-width="3"/></g>
+            <g transform="translate(260,64)"><circle r="36" fill="#F3D6BF" stroke="#4A2C1D" stroke-width="2"/><circle r="50" fill="none" stroke="#4A2C1D" stroke-width="7"/><circle r="50" fill="none" stroke="#FFFBF6" stroke-width="3"/></g>
+            <g font-family="Poppins,Arial" font-size="13" fill="#4A2C1D" text-anchor="middle">
+              <text x="60" y="142">Too tight</text><text x="160" y="142">Just right</text><text x="260" y="142">Too loose</text>
+            </g>
+          </svg>
+        </div>
+        <p class="sub">It must not squeeze, and it must not leave gaps. It should sit flat against your skin.</p>
+        <p class="hint">Too tight: the paper digs in. Too loose: you can slide a finger under it.</p>
+      </div>
+
+      <div class="sub-step" data-sub="3">
+        <div class="stepHead"><div class="badge">4</div><h2>Read the number</h2></div>
+        <div class="figure">
+          <svg class="picture" viewBox="0 0 320 110" aria-hidden="true">
+            <text x="160" y="16" text-anchor="middle" font-size="12" fill="#4A2C1D" font-family="Poppins,Arial">Your number</text>
+            <polygon points="160,46 151,32 169,32" fill="#B8572F"/>
+            <rect x="10" y="50" width="300" height="34" rx="6" fill="#FFFBF6" stroke="#B8572F" stroke-width="2"/>
+            <g stroke="#4A2C1D" stroke-width="2"><line x1="40" y1="50" x2="40" y2="60"/><line x1="100" y1="50" x2="100" y2="60"/><line x1="160" y1="50" x2="160" y2="60"/><line x1="220" y1="50" x2="220" y2="60"/><line x1="280" y1="50" x2="280" y2="60"/></g>
+            <g font-family="Poppins,Arial" font-size="14" font-weight="700" fill="#4A2C1D" text-anchor="middle">
+              <text x="40" y="78">14</text><text x="100" y="78">15</text><text x="160" y="78">16</text><text x="220" y="78">17</text><text x="280" y="78">18</text>
+            </g>
+          </svg>
+        </div>
+        <p class="sub">Where the paper meets, read the number on the strip, in centimetres. That is your number.</p>
+      </div>
+
+      <div class="sub-step" data-sub="4">
+        <div class="stepHead"><h2>Your wrist size</h2></div>
+        <p class="sub">We have filled in 16 cm, a typical teen wrist. Only change it if yours is different.</p>
+        <input id="wrist" type="number" inputmode="decimal" step="0.1" value="16" placeholder="e.g. 16.5">
+        <div class="hint">Between 8 and 40 cm.</div>
+        <div class="err" id="wristErr"></div>
+      </div>
+
+      <div class="btns">
+        <button class="btn ghost" id="mBack" type="button">Back</button>
+        <button class="btn go" id="mNext" type="button">Next</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: LETTERS -->
+  <section class="screen" data-screen="1">
+    <div class="card">
+      <h1>Your <span>letters</span></h1>
+      <p class="sub">Type your letters, or skip if you don't want any.</p>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column;gap:16px">
+      <input id="letters" type="text" maxlength="10" placeholder="LUNA" autocomplete="off">
+      <div class="tiles" id="tiles"></div>
+      <div class="err" id="lettersErr"></div>
+    </div>
+    <div class="btns">
+      <button class="btn ghost" id="lBack" type="button">Back</button>
+      <button class="btn ghost" id="lSkip" type="button">Skip</button>
+      <button class="btn go" id="lNext" type="button" hidden>Next</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: BUILD -->
+  <section class="screen" data-screen="2">
+    <div class="ready">Your bracelet</div>
+
+    <div class="editor" id="editor">
+     <div class="turn" id="turn">
+      <div class="canvasBox">
+        <canvas class="stage" id="stage" aria-label="Your bracelet"></canvas>
+        <div class="toolbar">
+          <button class="tool" id="undo" type="button" aria-label="Undo" disabled>↶</button>
+          <button class="tool" id="redo" type="button" aria-label="Redo" disabled>↷</button>
+          <button class="tool" id="pieces" type="button" aria-label="Show pieces">◧</button>
+          <button class="tool" id="zin" type="button" aria-label="Zoom in">+</button>
+          <button class="tool" id="zout" type="button" aria-label="Zoom out">−</button>
+          <button class="tool" id="fs" type="button" aria-label="Full screen">⛶</button>
+        </div>
+        <div class="hintBar" id="hintBar">Crystals and letters replace a bead. Stars, hearts and spacers go in the gap between two beads. Drag beads to swap them. Tap a bead to take off what it holds.</div>
+      </div>
+      <div class="drawer" id="drawer"><div class="drawerInner" id="drawerInner"><div class="title">Pieces</div></div></div>
+     </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b>Wrist</b><span id="sWrist">–</span></div>
+      <div class="stat"><b>Letters</b><span id="sLetters">–</span></div>
+      <div class="stat"><b>Beads</b><span id="sBeads">–</span></div>
+      <div class="stat"><b>Stars &amp; hearts</b><span id="sExtras">0</span></div>
+    </div>
+
+    <div class="price">
+      <div><span>Your bracelet</span><small id="pSmall">Base price</small></div>
+      <strong id="pPrice">R20</strong>
+    </div>
+
+    <a class="wa" id="order" href="#" target="_blank" rel="noopener" aria-disabled="true">Order on WhatsApp</a>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  var WA = "27686816463";
+  var BASE = 20, EXTRA = 5, COMFORT = 1.6;   // COMFORT is internal only
+  var FILLER_COLOR = "#F7B6CF";              // the standard bead on every bracelet: pink crystal
+  var LETTER_CM = 0.7, SNOW_CM = 0.8, PITCH_CM = 0.75, SPACER_CM = 0.24;
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ============================================================
+     PIECE LIST: replace the colours and names with your real stock.
+     kind: C = crystal (colour from "color"), S = silver snowflake,
+           L = letter (customer types it), X = star, H = heart
+     Add a photo later with "img": "pieces/crystal-pink.jpg"
+     ============================================================ */
+  var PIECES = [
+    { id:"crystal-clear", kind:"C", label:"White", color:"#EAF6FF" },
+    { id:"crystal-pink",  kind:"C", label:"Crystal pink",  color:"#F7B6CF" },
+    { id:"crystal-blue",  kind:"C", label:"Crystal blue",  color:"#8EC5FF" },
+    { id:"crystal-red",   kind:"C", label:"Red",           color:"#D9434F" },
+    { id:"letter",        kind:"L", label:"Letter",        color:"#FFFFFF" },
+    { id:"spacer",        kind:"R", label:"Rhinestone spacer", color:"#E9F1FB", gap:true },
+    { id:"star",          kind:"X", label:"Star",          color:"#E8C170", gap:true, charge:true },
+    { id:"heart",         kind:"H", label:"Heart",         color:"#F08FA8", gap:true, charge:true }
+  ];
+
+  var state = {
+    step:0, sub:0, seq:[], built:false, sel:null,
+    yaw:0.6, pitch:0.35, zoom:1.0, hits:[], dirty:true, intro:false, introStart:0,
+    pointers:{}, pinchD:0, mode:null, downX:0, downY:0, lx:0, ly:0, moved:false, dragIdx:-1, downHit:-1,
+    undo:[], redo:[]
+  };
+  var canvas = $("stage"), ctx = canvas.getContext("2d");
+  var cssW = 1, cssH = 1, dpr = 1;
+
+  function wristVal(){ var v = parseFloat($("wrist").value); return (isFinite(v) && v >= 8 && v <= 40) ? v : null; }
+  function lettersVal(){ return $("letters").value || ""; }
+  function lengthCm(){ return wristVal() + COMFORT; }
+  function markDirty(){ state.dirty = true; }
+
+  /* ---------- progress ---------- */
+  function go(n){
+    state.step = n;
+    var screens = document.querySelectorAll(".screen");
+    for (var i = 0; i < screens.length; i++) screens[i].classList.toggle("active", i === n);
+    $("bar").style.width = (n / 2 * 100) + "%";
+    $("stepLabel").textContent = "Step " + (n + 1) + " of 3";
+    if (n === 2) buildStart();
+  }
+  function showSub(k){
+    state.sub = k;
+    var subs = document.querySelectorAll(".sub-step");
+    for (var i = 0; i < subs.length; i++) subs[i].classList.toggle("active", i === k);
+    var dots = document.querySelectorAll(".dots i");
+    for (var j = 0; j < dots.length; j++) dots[j].classList.toggle("on", j <= k);
+    $("mNext").textContent = (k === 4) ? "Done" : "Next";
+    $("mBack").disabled = (k === 0);
+  }
+  $("mNext").onclick = function(){
+    if (state.sub < 4){ showSub(state.sub + 1); return; }
+    if (!wristVal()){ $("wristErr").textContent = "Type a number between 8 and 40 cm."; return; }
+    $("wristErr").textContent = "";
+    go(1);
+  };
+  $("mBack").onclick = function(){ if (state.sub > 0) showSub(state.sub - 1); };
+  $("wrist").addEventListener("input", function(){ $("wristErr").textContent = ""; });
+
+  /* ---------- letters ---------- */
+  function renderTiles(){
+    var box = $("tiles"); box.innerHTML = "";
+    var t = lettersVal();
+    for (var i = 0; i < t.length; i++){
+      var d = document.createElement("div");
+      d.className = "tile"; d.textContent = t.charAt(i);
+      box.appendChild(d);
+    }
+  }
+  function letterButtons(){
+    var has = lettersVal().length > 0;
+    $("lSkip").hidden = has;
+    $("lNext").hidden = !has;
+  }
+  $("letters").addEventListener("input", function(){
+    this.value = this.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 10);
+    $("lettersErr").textContent = "";
+    renderTiles(); letterButtons();
+  });
+  $("lNext").onclick = function(){ go(2); };
+  $("lSkip").onclick = function(){ go(2); };
+  $("lBack").onclick = function(){ go(0); showSub(4); };
+
+  /* ---------- the string ---------- */
+  function baseSeq(){
+    var l = lettersVal();
+    var L = lengthCm();
+    var N = Math.max(l.length, Math.max(1, Math.floor(L / PITCH_CM)));
+    var at = {};
+    for (var j = 0; j < l.length; j++) at[Math.floor(j * N / l.length)] = l.charAt(j);
+    var seq = [];
+    for (var i = 0; i < N; i++){
+      seq.push(at.hasOwnProperty(i) ? { k:"L", ch:at[i], color:"#FFFFFF", extra:false }
+                                    : { k:"C", ch:null, color:FILLER_COLOR, extra:false });
+    }
+    return seq;
+  }
+  function extrasCount(){ var n = 0; for (var i = 0; i < state.seq.length; i++) if (state.seq[i].gap && (state.seq[i].gap.k === "X" || state.seq[i].gap.k === "H")) n++; return n; }
+  function price(){ return BASE + EXTRA * extrasCount(); }
+
+  /* ---------- history (undo / redo) ---------- */
+  function snapshot(){ return JSON.stringify(state.seq); }
+  function pushHistory(){
+    state.undo.push(snapshot());
+    if (state.undo.length > 100) state.undo.shift();
+    state.redo = [];
+    updateHistoryButtons();
+  }
+  function restore(s){ state.seq = JSON.parse(s); refresh(); markDirty(); }
+  function updateHistoryButtons(){
+    $("undo").disabled = state.undo.length === 0;
+    $("redo").disabled = state.redo.length === 0;
+  }
+  $("undo").onclick = function(){
+    if (!state.undo.length) return;
+    state.redo.push(snapshot());
+    restore(state.undo.pop());
+    updateHistoryButtons();
+  };
+  $("redo").onclick = function(){
+    if (!state.redo.length) return;
+    state.undo.push(snapshot());
+    restore(state.redo.pop());
+    updateHistoryButtons();
+  };
+
+  /* ---------- pictures for each piece (drawn once and reused) ---------- */
+  var sprites = {};
+  function sprite(k, ch, color){
+    var key = k + "|" + (ch || "") + "|" + color;
+    if (sprites[key]) return sprites[key];
+    var S = 128, c = document.createElement("canvas");
+    c.width = S; c.height = S;
+    var g = c.getContext("2d");
+    var r = S / 2 - 6;
+    if (k === "X" || k === "H"){
+      g.fillStyle = color; g.strokeStyle = "#6B4A37"; g.lineWidth = 4;
+      g.beginPath();
+      if (k === "X"){
+        for (var i = 0; i < 10; i++){
+          var rad = i % 2 === 0 ? r : r * 0.45;
+          var a = -Math.PI/2 + i * Math.PI/5;
+          var px = S/2 + Math.cos(a) * rad, py = S/2 + Math.sin(a) * rad;
+          if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+        }
+      } else {
+        var hs = r * 0.92;
+        g.moveTo(S/2, S/2 + hs * 0.9);
+        g.bezierCurveTo(S/2 - hs*1.3, S/2 - hs*0.1, S/2 - hs*0.6, S/2 - hs*1.2, S/2, S/2 - hs*0.45);
+        g.bezierCurveTo(S/2 + hs*0.6, S/2 - hs*1.2, S/2 + hs*1.3, S/2 - hs*0.1, S/2, S/2 + hs*0.9);
+      }
+      g.closePath(); g.fill(); g.stroke();
+    } else if (k === "R"){
+      // flat silver ring, face on: rhinestones round the rim, no shading
+      g.beginPath(); g.arc(S/2, S/2, r, 0, Math.PI*2); g.fillStyle = "#C4CDD9"; g.fill();
+      g.lineWidth = 3; g.strokeStyle = "#6E7A8C"; g.stroke();
+      g.beginPath(); g.arc(S/2, S/2, r*0.72, 0, Math.PI*2); g.fillStyle = "#D9E0EA"; g.fill();
+      g.lineWidth = 2; g.strokeStyle = "rgba(110,122,140,0.8)"; g.stroke();
+      for (var f2 = 0; f2 < 20; f2++){
+        var ta = f2 * Math.PI / 10;
+        g.beginPath(); g.arc(S/2 + Math.cos(ta)*r*0.87, S/2 + Math.sin(ta)*r*0.87, r*0.075, 0, Math.PI*2);
+        g.fillStyle = "#FFFFFF"; g.fill(); g.strokeStyle = "#7FA8D8"; g.lineWidth = 1.5; g.stroke();
+      }
+      glint(g, S/2 - r*0.55, S/2 - r*0.5, r*0.18);
+    } else {
+      var grad = g.createRadialGradient(S*0.38, S*0.34, S*0.05, S/2, S/2, r);
+      if (k === "C"){
+        grad.addColorStop(0, "#FFFFFF"); grad.addColorStop(0.35, color); grad.addColorStop(1, color);
+      } else if (k === "L"){
+        grad.addColorStop(0, "#FFFFFF"); grad.addColorStop(0.7, "#F4EBDD"); grad.addColorStop(1, "#D9C7AE");
+      } else {
+        grad.addColorStop(0, "#FFFFFF"); grad.addColorStop(0.5, "#D9DEE6"); grad.addColorStop(1, "#8F9AAB");
+      }
+      g.beginPath(); g.arc(S/2, S/2, r, 0, Math.PI*2); g.fillStyle = grad; g.fill();
+      g.lineWidth = 3; g.strokeStyle = k === "L" ? "#B8572F" : "#6E7A8C"; g.stroke();
+      if (k === "L" && ch){
+        g.fillStyle = "#4A2C1D"; g.font = "700 " + Math.round(S*0.52) + "px Poppins, Arial";
+        g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ch, S/2, S/2 + 4);
+      }
+      if (k === "S"){
+        g.strokeStyle = "rgba(60,70,88,0.7)"; g.lineWidth = 5; g.lineCap = "round";
+        for (var a2 = 0; a2 < 6; a2++){
+          var t = a2 * Math.PI / 3;
+          g.beginPath(); g.moveTo(S/2, S/2); g.lineTo(S/2 + Math.cos(t) * r * 0.62, S/2 + Math.sin(t) * r * 0.62); g.stroke();
+        }
+      }
+    }
+    sprites[key] = c;
+    return c;
+  }
+
+  /* ---------- the drawer of pieces ---------- */
+  var pieceSel = null;      // the piece picked from the drawer (tap mode)
+  function buildDrawer(){
+    var box = $("drawerInner");
+    box.innerHTML = '<div class="title">Pieces</div>';
+    PIECES.forEach(function(pc){
+      var card = document.createElement("div");
+      card.className = "pc";
+      card.dataset.id = pc.id;
+      var img = document.createElement("img");
+      img.src = sprite(pc.kind, pc.kind === "L" ? "A" : null, pc.color).toDataURL();
+      img.alt = pc.label; img.draggable = false;
+      card.appendChild(img);
+      var label = document.createElement("span");
+      label.textContent = pc.label;
+      card.appendChild(label);
+      var p = document.createElement("small");
+      p.textContent = pc.charge ? ("R" + EXTRA) : "Free";
+      card.appendChild(p);
+      if (pc.kind === "L"){
+        var inp = document.createElement("input");
+        inp.type = "text"; inp.maxLength = 1; inp.placeholder = "Letter"; inp.autocomplete = "off";
+        inp.className = "letterIn";
+        inp.addEventListener("input", function(){ this.value = this.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0,1); if (pieceSel && pieceSel.id === pc.id) pieceSel.ch = this.value; });
+        inp.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+        card.appendChild(inp);
+      }
+      box.appendChild(card);
+    });
+    // one listener for the whole drawer: a card starts a piece drag, empty space only scrolls
+    box.addEventListener("pointerdown", function(e){
+      if (e.target.tagName === "INPUT") return;
+      var card = e.target.closest ? e.target.closest(".pc") : null;
+      var pc = card ? PIECES.filter(function(q){ return q.id === card.dataset.id; })[0] : null;
+      startPieceDrag(e, pc || null, card || null);
+    });
+  }
+  function selectPiece(pc, cardEl){
+    var same = pieceSel && pieceSel.id === pc.id;
+    document.querySelectorAll(".pc").forEach(function(c){ c.classList.remove("sel"); });
+    if (same){ pieceSel = null; }
+    else {
+      pieceSel = { id:pc.id, kind:pc.kind, color:pc.color, ch: null, gap: !!pc.gap };
+      if (cardEl) cardEl.classList.add("sel");
+    }
+    $("hintBar").textContent = pieceSel
+      ? (pc.kind === "L" && !pieceSel.ch ? "Type the letter on the card first, then tap a bead." : (pc.gap ? "Now tap the gap between two beads to place it." : "Now tap a bead on the bracelet to place it."))
+      : "Crystals and letters replace a bead. Stars, hearts and spacers go in the gap between two beads. Drag beads to swap them. Tap a bead to take off what it holds.";
+  }
+
+  /* drag a piece from the drawer onto the bracelet (ghost follows the finger).
+     A mostly-up-or-down drag scrolls the drawer; a sideways drag picks the piece up. */
+  var pieceDrag = null;
+  function startPieceDrag(e, pc, cardEl){
+    pieceDrag = { pc:pc, card:cardEl, x0:e.clientX, y0:e.clientY, lx:e.clientX, ly:e.clientY,
+                  decided:false, scroll:!pc, moved:false, ghost:null, pointerId:e.pointerId };
+    window.addEventListener("pointermove", movePieceDrag);
+    window.addEventListener("pointerup", endPieceDrag);
+    window.addEventListener("pointercancel", endPieceDrag);
+  }
+  function movePieceDrag(e){
+    var d = pieceDrag;
+    if (!d) return;
+    if (!d.decided){
+      var dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+      if (Math.hypot(dx, dy) <= 8) return;
+      d.decided = true;
+      if (d.pc && Math.abs(dx) >= Math.abs(dy)) d.moved = true;   // sideways: a piece to carry to the bracelet
+      else d.scroll = true;                                         // up or down: scroll the drawer
+      d.lx = e.clientX; d.ly = e.clientY;
+    }
+    if (d.scroll){
+      var box = $("drawerInner"), step = e.clientY - d.ly;
+      if (state.rot) box.scrollLeft += step; else box.scrollTop -= step;   // the turned drawer scrolls along its length
+      d.ly = e.clientY;
+      return;
+    }
+    if (d.moved){
+      if (!d.ghost){
+        var g = document.createElement("img");
+        g.src = sprite(d.pc.kind, d.pc.kind === "L" ? "A" : null, d.pc.color).toDataURL();
+        g.className = "ghost-piece"; g.draggable = false;
+        if (state.rot) g.style.transform = "translate(-50%,-50%) rotate(-90deg)";   // match the turned screen
+        document.body.appendChild(g);
+        d.ghost = g;
+      }
+      d.ghost.style.left = e.clientX + "px";
+      d.ghost.style.top = e.clientY + "px";
+    }
+  }
+  function endPieceDrag(e){
+    if (!pieceDrag) return;
+    var d = pieceDrag;
+    window.removeEventListener("pointermove", movePieceDrag);
+    window.removeEventListener("pointerup", endPieceDrag);
+    window.removeEventListener("pointercancel", endPieceDrag);
+    if (d.ghost) d.ghost.remove();
+    pieceDrag = null;
+    if (d.scroll || !d.pc) return;                         // it was a scroll, not a piece
+    if (!d.moved){ selectPiece(d.pc, d.card); return; }   // a tap picks it for tap-to-place
+    var r = canvas.getBoundingClientRect();
+    var over = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (!over) return;
+    if (d.pc.kind === "L"){
+      var inp = d.card.querySelector("input");
+      if (!inp || !inp.value){ $("hintBar").textContent = "Type the letter on the card first, then drag it."; return; }
+      placePiece(d.pc, inp.value, localXY(e));
+    } else {
+      placePiece(d.pc, null, localXY(e));
+    }
+  }
+  function isBaseLetter(it){ return it.k === "L" && !it.extra; }
+  function placeOn(idx, pc, ch){
+    if (idx < 0) return false;
+    if (isBaseLetter(state.seq[idx])){
+      $("hintBar").textContent = "Letters stay on the bracelet. Drop the piece on a different bead.";
+      return false;
+    }
+    pushHistory();
+    state.seq[idx] = { k:pc.kind, ch:ch, color:pc.color, extra:true, gap: state.seq[idx].gap };
+    refresh(); markDirty();
+    return true;
+  }
+  function placeGap(idx, pc){
+    if (idx < 0) return false;
+    pushHistory();
+    var old = state.seq[idx];
+    state.seq[idx] = { k:old.k, ch:old.ch, color:old.color, extra:old.extra, gap:{ k:pc.kind, color:pc.color } };
+    refresh(); markDirty();
+    return true;
+  }
+  function placePiece(pc, ch, at){
+    if (pc.gap) placeGap(nearestGap(at.x, at.y), pc);
+    else placeOn(nearestBead(at.x, at.y, -1), pc, ch);
+  }
+
+
+  /* ---------- build screen ---------- */
+  function resize(){
+    var box = canvas.parentElement;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cssW = Math.max(1, box.offsetWidth); cssH = Math.max(1, box.offsetHeight);
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    markDirty();
+  }
+  function buildStart(){
+    if (!wristVal()){ go(0); showSub(4); return; }
+    if (!state.built){ state.seq = baseSeq(); state.built = true; buildDrawer(); }
+    resize();
+    state.intro = true; state.introStart = performance.now();
+    $("sWrist").textContent = wristVal().toFixed(1) + " cm";
+    $("sLetters").textContent = lettersVal() || "None";
+    refresh();
+    markDirty();
+  }
+  function refresh(){
+    var n = state.seq.length, ex = extrasCount(), p = price();
+    $("sBeads").textContent = n;
+    $("sExtras").textContent = ex;
+    $("pPrice").textContent = "R" + p;
+    $("pSmall").textContent = ex ? ("R" + BASE + " base + R" + (EXTRA * ex) + " for " + ex + " star" + (ex === 1 ? "" : "s") + " or heart" + (ex === 1 ? "" : "s")) : "Base price";
+    var a = $("order");
+    if (wristVal()){
+      var order = state.seq.map(function(it){
+        var base;
+        if (isBaseLetter(it)) base = it.ch;
+        else if (!it.extra) base = "pink";
+        else if (it.k === "L") base = it.ch || "letter";
+        else { var pc = PIECES.filter(function(q){ return q.kind === it.k && q.color === it.color; })[0]; base = pc ? pc.label : it.k; }
+        if (it.gap){
+          var gp = PIECES.filter(function(q){ return q.kind === it.gap.k && q.color === it.gap.color; })[0];
+          base += " (+" + (gp ? gp.label : it.gap.k) + " in the gap)";
+        }
+        return base;
+      }).join(", ");
+      var lines = [
+        "Hi, I'd like to order a bracelet.",
+        "Wrist size: " + wristVal().toFixed(1) + " cm",
+        "Letters: " + (lettersVal() || "none"),
+        "Beads in order (pink = standard bead): " + order,
+        "Stars and hearts: " + ex,
+        "Price: R" + p
+      ];
+      a.href = "https://wa.me/" + WA + "?text=" + encodeURIComponent(lines.join("\n"));
+      a.setAttribute("aria-disabled", "false");
+    } else {
+      a.removeAttribute("href");
+      a.setAttribute("aria-disabled", "true");
+    }
+  }
+
+  /* zoom and full screen */
+  function setZoom(z){ state.zoom = Math.max(0.5, Math.min(2.5, z)); markDirty(); }
+  $("zin").onclick = function(){ setZoom(state.zoom * 1.2); };
+  $("zout").onclick = function(){ setZoom(state.zoom / 1.2); };
+  $("pieces").onclick = function(){ $("drawer").classList.toggle("open"); };
+  function unlockOrientation(){ if (screen.orientation && screen.orientation.unlock){ try { screen.orientation.unlock(); } catch(e){} } }
+  function fsLayout(){
+    var el = $("editor");
+    var rot = !!state.fsOn && window.innerHeight > window.innerWidth;
+    el.classList.toggle("fsOn", !!state.fsOn);
+    el.classList.toggle("rot", rot);
+    state.rot = rot;
+    $("fs").textContent = state.fsOn ? "\u2715" : "\u26F6";
+    $("fs").setAttribute("aria-label", state.fsOn ? "Exit full screen" : "Full screen");
+    if (state.step === 2) resize();
+    markDirty();
+  }
+  function fsOpen(){
+    state.fsOn = true;
+    $("drawer").classList.add("open");
+    fsLayout();
+    var el = $("editor");
+    if (el.requestFullscreen){
+      try {
+        el.requestFullscreen().then(function(){
+          if (screen.orientation && screen.orientation.lock){
+            screen.orientation.lock("landscape").then(fsLayout).catch(fsLayout);
+          }
+        }).catch(function(){});
+      } catch(e){}
+    }
+  }
+  function fsClose(){
+    state.fsOn = false;
+    if (document.fullscreenElement && document.exitFullscreen){ document.exitFullscreen().catch(function(){}); }
+    unlockOrientation();
+    fsLayout();
+  }
+  $("fs").onclick = function(){ if (state.fsOn) fsClose(); else fsOpen(); };
+  document.addEventListener("fullscreenchange", function(){
+    if (!document.fullscreenElement && state.fsOn){ state.fsOn = false; unlockOrientation(); }
+    fsLayout();
+  });
+  window.addEventListener("resize", fsLayout);
+  if (window.ResizeObserver){
+    new ResizeObserver(function(){ if (state.step === 2) resize(); }).observe(canvas.parentElement);
+  }
+  canvas.addEventListener("wheel", function(e){ e.preventDefault(); setZoom(state.zoom * (e.deltaY < 0 ? 1.08 : 1/1.08)); }, { passive:false });
+
+  /* ---------- drawing (only when something changed) ---------- */
+  function project(i, N, R, cx, cy){ return projTh((i / N) * Math.PI * 2, R, cx, cy); }
+  function projTh(th, R, cx, cy){
+    var x = R * Math.cos(th), z = R * Math.sin(th);
+    var cY = Math.cos(state.yaw), sY = Math.sin(state.yaw);
+    var x1 = x * cY + z * sY, z1 = -x * sY + z * cY;
+    var cP = Math.cos(state.pitch), sP = Math.sin(state.pitch);
+    var y2 = -z1 * sP, z2 = z1 * cP;
+    // gentle perspective: the front and back of the ring stay close in size, so beads and spacers look even
+    var F = 10 * R;
+    var s = F / (F + z2);
+    return { x: cx + x1 * s, y: cy + y2 * s, z: z2, s: s };
+  }
+  function render(t){
+    ctx.clearRect(0, 0, cssW, cssH);
+    if (state.step !== 2) return;
+    var N = state.seq.length;
+    if (!N) return;
+    var mn = Math.min(cssW, cssH);
+    var pxPerCm = mn * 0.40 * state.zoom / (18 / (2 * Math.PI));
+    // keep the ring clear of the buttons: on the side in the normal view, at the top when the editor is turned
+    var cx = cssW / 2 + (state.rot ? 0 : 34), cy = cssH / 2 + (state.rot ? 34 : 0);
+    // fit the ring inside the room that is left (width and height, beads included), then zoom from there
+    var L3 = lengthCm(), kBead = 0.4 * 2 * Math.PI / L3;      // a bead's radius, as a share of the ring radius
+    var roomX = state.rot ? cssW / 2 - 8 : cssW / 2 - 42;
+    var roomY = state.rot ? cssH / 2 - 42 : cssH / 2 - 8;
+    var Rroom = Math.min(roomX, roomY) / (1 + kBead);
+    var R = Math.min((L3 / (2 * Math.PI)) * pxPerCm, mn * 0.42 * state.zoom, Rroom * state.zoom);
+    var spacing = 2 * Math.PI * R / N;
+
+    var isSp = function(j){ return !!(state.seq[j].gap && state.seq[j].gap.k === "R"); };
+    var t3 = SPACER_CM * pxPerCm, nSp = 0;
+    for (var q0 = 0; q0 < N; q0++) if (isSp(q0)) nSp++;
+    var pitch3 = (2 * Math.PI * R - nSp * t3) / N;
+    var sPos = [], acc3 = 0;
+    for (var a3 = 0; a3 < N; a3++){ sPos.push(acc3); acc3 += pitch3 + (isSp(a3) ? t3 : 0); }
+    var pts = [];
+    for (var i = 0; i < N; i++) pts.push(projTh(sPos[i] / R, R, cx, cy));
+
+    ctx.beginPath();
+    for (var k = 0; k < N; k++){ if (k === 0) ctx.moveTo(pts[0].x, pts[0].y); else ctx.lineTo(pts[k].x, pts[k].y); }
+    ctx.closePath();
+    ctx.strokeStyle = "rgba(74,44,29,0.35)"; ctx.lineWidth = 2; ctx.stroke();
+
+    var shown = N;
+    if (state.intro){
+      var f = (t - state.introStart) / 1400;
+      shown = Math.min(N, Math.floor(f * N) + 1);
+      if (shown >= N) state.intro = false;
+    }
+
+    var order = [];
+    for (var m = 0; m < shown; m++) order.push(m);
+
+    state.hits = [];
+    state.gaps = [];
+    for (var g0 = 0; g0 < N; g0++){
+      var ga = pts[g0], gb = pts[(g0 + 1) % N];
+      state.gaps.push({ idx:g0, x:(ga.x + gb.x) / 2, y:(ga.y + gb.y) / 2 });
+    }
+    var dragging = state.drag && state.drag.moved ? state.drag : null;
+    for (var mg = 0; mg < shown; mg++){
+      if (state.seq[mg].gap && !(dragging && mg === dragging.idx)) order.push(-(mg + 1));
+    }
+    function zOfEntry(e){ return e >= 0 ? pts[e].z : (pts[-e - 1].z + pts[(-e) % N].z) / 2; }
+    order.sort(function(a, b){ return zOfEntry(b) - zOfEntry(a); });
+    function drawGapAt(gk){
+      var git = state.seq[gk];
+      var gp = pts[gk], gq2 = pts[(gk + 1) % N];
+      var ggs = (gp.s + gq2.s) / 2;
+      var gbeadR = Math.min(SNOW_CM * pxPerCm / 2, spacing * 0.48) * ggs;
+      if (git.gap.k === "R"){
+        drawSpacer((gp.x + gq2.x) / 2, (gp.y + gq2.y) / 2, gbeadR, t3 * ggs);
+      } else {
+        drawKeyRing((gp.x + gq2.x) / 2, (gp.y + gq2.y) / 2, Math.max(4, Math.min(0.27 * pxPerCm, spacing * 0.27)) * ggs, Math.max(3, Math.min(0.36 * pxPerCm, spacing * 0.36)) * ggs, git.gap);
+      }
+    }
+    for (var n = 0; n < order.length; n++){
+      var idx = order[n];
+      if (idx < 0){ drawGapAt(-idx - 1); continue; }
+      if (dragging && idx === dragging.idx) continue;
+      var it = state.seq[idx];
+      var p = pts[idx];
+      var realCm = (it.k === "L") ? LETTER_CM : SNOW_CM;
+      var rad = Math.min(realCm * pxPerCm / 2, spacing * 0.48) * p.s;
+      rad = Math.max(3, rad);
+      ctx.globalAlpha = p.z < 0 ? 1 : 0.7;
+      ctx.drawImage(sprite(it.k, it.ch, it.color || "#FFFFFF"), p.x - rad, p.y - rad, rad * 2, rad * 2);
+      ctx.globalAlpha = 1;
+      state.hits.push({ idx:idx, x:p.x, y:p.y, r: Math.max(rad, 14) });
+    }
+    if (dragging){
+      var di = state.seq[dragging.idx];
+      var drad = Math.max(3, Math.min(realCmOf(di) * pxPerCm / 2, spacing * 0.48)) * 1.15;
+      ctx.drawImage(sprite(di.k, di.ch, di.color || "#FFFFFF"), dragging.x - drad, dragging.y - drad, drad * 2, drad * 2);
+    }
+  }
+  function realCmOf(it){ return it.k === "L" ? LETTER_CM : SNOW_CM; }
+  function glint(g, x, y, L){
+    /* a four-point sparkle */
+    g.beginPath();
+    for (var k = 0; k < 8; k++){
+      var r = (k % 2 === 0) ? L : L * 0.22, a = k * Math.PI / 4 - Math.PI / 2;
+      var px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
+      if (k === 0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.closePath(); g.fillStyle = "#FFFFFF"; g.fill();
+    g.strokeStyle = "rgba(120,150,190,0.7)"; g.lineWidth = 0.8; g.stroke();
+  }
+  function drawSpacer(gx, gy, beadR, width){
+    var rx = Math.max(1.5, width / 2), ry = Math.max(3, beadR);
+    ctx.save();
+    ctx.translate(gx, gy);
+    var rc = Math.min(rx, ry) * 0.5;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-rx, -ry, rx * 2, ry * 2, rc);
+    else ctx.rect(-rx, -ry, rx * 2, ry * 2);
+    var g = ctx.createLinearGradient(-rx, 0, rx, 0);
+    g.addColorStop(0, "#7D8798"); g.addColorStop(0.3, "#E4EAF2"); g.addColorStop(0.5, "#B8C2D0"); g.addColorStop(0.7, "#E4EAF2"); g.addColorStop(1, "#7D8798");
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = "#5E6A7C"; ctx.lineWidth = 1; ctx.stroke();
+    var n = 5, gemR = Math.max(1.4, Math.min(rx * 0.6, ry * 0.11));
+    for (var j = 0; j < n; j++){
+      var yy = -ry * 0.72 + j * (ry * 1.44 / (n - 1));
+      ctx.beginPath(); ctx.arc(0, yy, gemR * 1.3, 0, Math.PI * 2);
+      ctx.fillStyle = "#C9D3E0"; ctx.fill();
+      ctx.beginPath(); ctx.arc(0, yy, gemR, 0, Math.PI * 2);
+      ctx.fillStyle = "#FFFFFF"; ctx.fill(); ctx.strokeStyle = "#7F93AD"; ctx.lineWidth = 0.6; ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawKeyRing(gx, gy, ringR, charmR, gap){
+    ctx.beginPath(); ctx.ellipse(gx, gy, ringR * 0.6, ringR, 0, 0, Math.PI * 2);
+    ctx.lineWidth = Math.max(1.8, ringR * 0.3); ctx.strokeStyle = "#8E99AB"; ctx.stroke();
+    var bottom = gy + ringR + charmR * 1.6;
+    ctx.beginPath(); ctx.moveTo(gx, gy + ringR); ctx.lineTo(gx, bottom - charmR);
+    ctx.lineWidth = Math.max(1.6, ringR * 0.22); ctx.strokeStyle = "#8E99AB"; ctx.stroke();
+    ctx.drawImage(sprite(gap.k, null, gap.color), gx - charmR, bottom - charmR, charmR * 2, charmR * 2);
+  }
+  function frame(t){
+    if (state.dirty || state.intro){ state.dirty = false; render(t); }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- touch and mouse on the bracelet ---------- */
+  function nearestBead(x, y, exclude){
+    var best = -1, bestD = 1e9;
+    for (var i = 0; i < state.hits.length; i++){
+      var h = state.hits[i];
+      if (h.idx === exclude) continue;
+      var d = Math.hypot(h.x - x, h.y - y);
+      if (d < bestD){ bestD = d; best = h.idx; }
+    }
+    return best;
+  }
+  function nearestGap(x, y){
+    var best = -1, bestD = 1e9;
+    for (var i = 0; i < (state.gaps || []).length; i++){
+      var h = state.gaps[i];
+      var d = Math.hypot(h.x - x, h.y - y);
+      if (d < bestD){ bestD = d; best = h.idx; }
+    }
+    return best;
+  }
+  function hitAt(x, y){
+    var best = -1, bestD = 1e9;
+    for (var i = 0; i < state.hits.length; i++){
+      var h = state.hits[i];
+      var d = Math.hypot(h.x - x, h.y - y);
+      if (d < h.r && d < bestD){ bestD = d; best = h.idx; }
+    }
+    return best;
+  }
+  function localXY(e){
+    if (state.rot){ return { x: window.innerHeight - e.clientY, y: e.clientX }; }
+    var r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  function pointerCount(){ return Object.keys(state.pointers).length; }
+
+  canvas.addEventListener("pointerdown", function(e){
+    canvas.setPointerCapture(e.pointerId);
+    state.pointers[e.pointerId] = { x:e.clientX, y:e.clientY };
+    var p = localXY(e);
+    if (pointerCount() === 2){
+      state.mode = "pinch"; state.drag = null;
+      var ids = Object.keys(state.pointers);
+      state.pinchD = Math.hypot(state.pointers[ids[0]].x - state.pointers[ids[1]].x, state.pointers[ids[0]].y - state.pointers[ids[1]].y);
+      return;
+    }
+    state.downX = p.x; state.downY = p.y; state.lx = e.clientX; state.ly = e.clientY;
+    state.moved = false;
+    state.downHit = hitAt(p.x, p.y);
+    if (state.downHit >= 0){
+      state.mode = "bead";
+      state.drag = { idx: state.downHit, moved:false, x:p.x, y:p.y };
+    } else {
+      state.mode = "spin";
+      state.drag = null;
+    }
+  });
+  canvas.addEventListener("pointermove", function(e){
+    if (!state.pointers[e.pointerId]) return;
+    state.pointers[e.pointerId] = { x:e.clientX, y:e.clientY };
+    if (state.mode === "pinch" && pointerCount() === 2){
+      var ids = Object.keys(state.pointers);
+      var d = Math.hypot(state.pointers[ids[0]].x - state.pointers[ids[1]].x, state.pointers[ids[0]].y - state.pointers[ids[1]].y);
+      if (state.pinchD > 0) setZoom(state.zoom * d / state.pinchD);
+      state.pinchD = d;
+      return;
+    }
+    if (!state.mode) return;
+    var p = localXY(e);
+    if (Math.hypot(p.x - state.downX, p.y - state.downY) > 6) state.moved = true;
+    if (state.mode === "spin"){
+      state.yaw += (e.clientX - state.lx) * 0.01;
+      state.pitch = Math.max(-0.3, Math.min(1.2, state.pitch + (e.clientY - state.ly) * 0.005));
+      markDirty();
+    } else if (state.mode === "bead" && state.drag){
+      state.drag.x = p.x; state.drag.y = p.y;
+      if (state.moved) state.drag.moved = true;
+      markDirty();
+    }
+    state.lx = e.clientX; state.ly = e.clientY;
+  });
+  function endPointer(e){
+    var wasTap = state.mode === "bead" && !state.moved && pointerCount() === 1;
+    delete state.pointers[e.pointerId];
+    if (pointerCount() === 0 && state.mode === "bead" && state.drag && state.drag.moved){
+      // let go: the bead lands where the finger is, next to the nearest bead
+      var from = state.drag.idx;
+      var target = nearestBead(state.drag.x, state.drag.y, from);
+      if (target >= 0 && target !== from){
+        pushHistory();
+        var t = state.seq[from]; state.seq[from] = state.seq[target]; state.seq[target] = t;
+        refresh();
+      }
+    }
+    if (pointerCount() === 0 && wasTap){
+      var idx = state.downHit;
+      if (pieceSel){
+        if (pieceSel.kind === "L" && !pieceSel.ch){ $("hintBar").textContent = "Type the letter on the card first, then tap a bead."; }
+        else if (pieceSel.gap ? placeGap(nearestGap(state.downX, state.downY), pieceSel) : placeOn(idx, pieceSel, pieceSel.ch)){
+          document.querySelectorAll(".pc").forEach(function(c){ c.classList.remove("sel"); });
+          pieceSel = null;
+          $("hintBar").textContent = "Crystals and letters replace a bead. Stars, hearts and spacers go in the gap between two beads. Drag beads to swap them. Tap a bead to take off what it holds.";
+        }
+      } else if (state.seq[idx] && state.seq[idx].gap){
+        pushHistory();
+        delete state.seq[idx].gap;
+        refresh();
+      } else if (state.seq[idx] && state.seq[idx].extra){
+        pushHistory();
+        state.seq[idx] = { k:"C", ch:null, color:FILLER_COLOR, extra:false, gap: state.seq[idx].gap };
+        refresh();
+      }
+    }
+    if (pointerCount() === 0){ state.mode = null; state.drag = null; }
+    markDirty();
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+
+  showSub(0);
+  go(0);
+  letterButtons();
+  updateHistoryButtons();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
